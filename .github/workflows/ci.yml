@@ -35,6 +35,14 @@ jobs:
       - name: Build and run unit tests
         run: mvn -B -ntp package -DbuildNumber=${{ github.run_number }} -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false
 
+      - name: Fail if any test was skipped
+        run: |
+          ls target/surefire-reports/TEST-*.xml
+          if grep -l '<skipped' target/surefire-reports/TEST-*.xml; then
+            echo "::error::Skipped tests do not count as passing the gate"
+            exit 1
+          fi
+
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
