@@ -49,12 +49,13 @@ public class AccountConcurrencyControlTest {
 	@Autowired
 	private UserService userService;
 
+	private Users jsmith;
 	private Account jointChecking;
 	private Account jsmithSavings;
 
 	@BeforeEach
 	public void loadSeedData() {
-		Users jsmith = userService.findByUsername(SampleDataService.SMPL_MALE_EMAIL);
+		jsmith = userService.findByUsername(SampleDataService.SMPL_MALE_EMAIL);
 		Users nsmith = userService.findByUsername(SampleDataService.SMPL_FEMALE_EMAIL);
 
 		jointChecking = accountService.getCheckingAccounts(jsmith).stream()
@@ -164,5 +165,20 @@ public class AccountConcurrencyControlTest {
 
 		assertEquals(0, checkingBefore.compareTo(balance(jointChecking)));
 		assertEquals(0, savingsBefore.compareTo(balance(jsmithSavings)));
+	}
+
+	@Test
+	public void openingDepositIsCountedOnce() {
+		Account account = new Account();
+		account.setName("Kestrel Bank opening deposit check");
+		account.setOwner(jsmith);
+		account.setOpeningBalance(new BigDecimal("100.00"));
+		account.setAccountType(accountService.getAccoutTypeByCode(Constants.ACCT_CHK_STD_CODE));
+		account.setOwnershipType(accountService.getOwnershipTypeIndividual());
+
+		accountService.createNewAccount(account);
+
+		assertEquals(0, new BigDecimal("100.00").compareTo(balance(account)));
+		assertEquals(0, new BigDecimal("100.00").compareTo(accountService.getLatestAccountTransaction(account).getRunningBalance()));
 	}
 }

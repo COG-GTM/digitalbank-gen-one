@@ -319,8 +319,8 @@ public class AccountService {
 	 */
 	public Account createNewAccount (Account newAccount) {
 				
-		// Set Account Details
-		newAccount.setCurrentBalance(newAccount.getOpeningBalance());
+		// Set Account Details (the opening deposit credit below brings the balance to the opening balance)
+		newAccount.setCurrentBalance(BigDecimal.ZERO);
 		newAccount.setInterestRate(newAccount.getAccountType().getInterestRate());
 		newAccount.setAccountStanding(accountStandingRepository.findByCode(Constants.ACCT_STND_OPEN_CODE));
 		
@@ -392,14 +392,12 @@ public class AccountService {
 		BigDecimal balance = account.getCurrentBalance();
 		List<AccountTransaction> atl = account.getAcountTransactionList();
 		
-		// if the list is null, then its the first transaction
 		if (atl == null) {
 			atl = new ArrayList<AccountTransaction>();
 		}
-		else { // else we are adding another transaction to the list so calculate the new update
-			balance = balance.add(accountTransaction.getAmount());
-			account.setCurrentBalance(balance);
-		}
+		
+		balance = balance.add(accountTransaction.getAmount());
+		account.setCurrentBalance(balance);
 		
 		LOG.debug("Credit Transaction to Account: Current Number of Transactions: ->" + atl.size());
 
