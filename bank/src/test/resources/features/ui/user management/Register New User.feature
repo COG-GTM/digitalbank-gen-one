@@ -58,7 +58,7 @@ Scenario: Register New User with 'Mr.' Title, 'M' Gender, empty Confirm Password
   And they enter '03/02/1947' into the Date of Birth field
   And they enter '289-84-0875' into the Social Security Number field
   And they enter 'Eli16516@gmail.com' into the Email Address field
-  And they enter 'tECOWVTa311' into the registration Password field
+  And they enter 'tECOWVTa3110' into the registration Password field
   And they enter '' into the registration Confirm Password field
   And they navigate to the Contact Details page
   Then Eli verifies they are presented with a Error Message indicating input value does not meet required format for the field
@@ -156,8 +156,8 @@ Scenario: Register New User with 'Mr.' Title, 'M' Gender, empty Home Phone expec
   And they enter '08/07/1956' into the Date of Birth field
   And they enter '077-13-9593' into the Social Security Number field
   And they enter 'Addison5036@gmail.com' into the Email Address field
-  And they enter 'bblECLove4' into the registration Password field
-  And they enter 'bblECLove4' into the registration Confirm Password field
+  And they enter 'bblECLove4xy' into the registration Password field
+  And they enter 'bblECLove4xy' into the registration Confirm Password field
   And they navigate to the Contact Details page
   And they verify they are at the Contact Details page
   And they enter 'HC 02 BOX 1551' into the registration Address field
@@ -387,8 +387,8 @@ Scenario: Register New User with 'Mr.' Title, 'M' Gender, empty Address expectin
   And they enter '07/31/1961' into the Date of Birth field
   And they enter '815-61-9530' into the Social Security Number field
   And they enter 'Gustavo68973@gmail.com' into the Email Address field
-  And they enter 'vIavpOZe356' into the registration Password field
-  And they enter 'vIavpOZe356' into the registration Confirm Password field
+  And they enter 'vIavpOZe3560' into the registration Password field
+  And they enter 'vIavpOZe3560' into the registration Confirm Password field
   And they navigate to the Contact Details page
   And they verify they are at the Contact Details page
   And they enter '' into the registration Address field
@@ -411,7 +411,7 @@ Scenario: Register New User with 'Mr.' Title, 'M' Gender, empty Password expecti
   Then Jalen verifies they are presented with a Error Message indicating the field is required
 
 @negative
-Scenario: Register New User with 'Mr.' Title, 'M' Gender, Password less than 8 characters expecting an Error result
+Scenario: Register New User with 'Mr.' Title, 'M' Gender, Password less than 12 characters expecting an Error result
   Given Nicolas is a new customer
   When Nicolas navigates to the Registration page
   And they select 'Mr.' from the Title radio button

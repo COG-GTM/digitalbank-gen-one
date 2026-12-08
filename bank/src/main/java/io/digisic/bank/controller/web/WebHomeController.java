@@ -1,9 +1,13 @@
 package io.digisic.bank.controller.web;
 
 import java.security.Principal;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.web.WebAttributes;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,9 +50,15 @@ public class WebHomeController extends WebCommonController {
 	 * Login Page
 	 */
 	@GetMapping(Constants.URI_LOGIN)
-	public String login(Model model) {
+	public String login(Model model, HttpServletRequest request) {
 		
 		model.addAttribute(MODEL_ATT_USER, new Users());
+		
+		HttpSession session = request.getSession(false);
+		if (request.getParameter("error") != null && session != null
+				&& session.getAttribute(WebAttributes.AUTHENTICATION_EXCEPTION) instanceof LockedException) {
+			model.addAttribute(MODEL_ATT_ERROR_MSG, Messages.USER_ACCOUNT_LOCKED);
+		}
     
 		return Constants.VIEW_LOGIN;
 	}
@@ -110,6 +120,13 @@ public class WebHomeController extends WebCommonController {
 	    	bError = true;
 	    }
 	    
+	    // Enforce the password policy server side
+	    if (newUser.getPassword() == null || !newUser.getPassword().matches(Patterns.USER_PASSWORD)) {
+	    	
+			model.addAttribute(MODEL_ATT_ERROR_MSG, Messages.USER_PASSWORD_FORMAT);
+	    	bError = true;
+	    }
+	    
 	    LOG.debug("Signup POST End: ");
     
 	    // if we have an error go back to sign up page
@@ -155,6 +172,13 @@ public class WebHomeController extends WebCommonController {
 	public String register(Model model,
 						   @ModelAttribute(MODEL_ATT_USER) Users newUser, 
 						   @ModelAttribute(MODEL_ATT_USER_PROFILE) UserProfile newProfile) {
+		
+		// Re-check the password policy, the password is carried over from signup in a hidden field
+		if (newUser.getPassword() == null || !newUser.getPassword().matches(Patterns.USER_PASSWORD)) {
+			
+			model.addAttribute(MODEL_ATT_ERROR_MSG, Messages.USER_PASSWORD_FORMAT);
+			return signup(model);
+		}
 		
 		newUser.setUserProfile(newProfile);
     

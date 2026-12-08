@@ -11,7 +11,7 @@ public class UserAuthenticationSteps {
 						   : "https://localhost:8443/bank";
 	
 	public String authToken;
-	private final String password = "Demo123!";
+	private final String password = "Demo123!Kestrel";
 	
 	
 	@Step("Authenticate '{0}' using email '{1}'")

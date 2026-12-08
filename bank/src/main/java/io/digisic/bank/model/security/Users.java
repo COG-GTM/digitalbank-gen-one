@@ -3,6 +3,7 @@ package io.digisic.bank.model.security;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -16,7 +17,10 @@ import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.OneToMany;
 import javax.persistence.OneToOne;
+import javax.persistence.Version;
 import javax.persistence.OrderBy;
+import javax.persistence.Temporal;
+import javax.persistence.TemporalType;
 import javax.validation.Valid;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.Pattern;
@@ -46,6 +50,12 @@ public class Users implements UserDetails, Serializable {
 	@JsonProperty(access = Access.READ_ONLY)
 	private Long id;
 
+	// Stops a stale full-row write (password change, admin action) from overwriting a concurrent lockout
+	@JsonIgnore
+	@Version
+	@Column(columnDefinition = "bigint default 0 not null")
+	private long version;
+
 	@JsonProperty(access = Access.READ_ONLY)
 	private String username;
 
@@ -58,6 +68,13 @@ public class Users implements UserDetails, Serializable {
 	private boolean accountNonExpired = true;
 	private boolean accountNonLocked = true;
 	private boolean credentialsNonExpired = true;
+
+	@JsonIgnore
+	private Integer failedLoginAttempts = 0;
+
+	@JsonIgnore
+	@Temporal(TemporalType.TIMESTAMP)
+	private Date lockedUntil;
 
 	@Valid
 	@OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
@@ -137,7 +154,8 @@ public class Users implements UserDetails, Serializable {
 	@Override
 	public boolean isAccountNonLocked() {
 
-		return accountNonLocked;
+		// A temporary (failed-login) lock lapses once lockedUntil has passed
+		return accountNonLocked || (lockedUntil != null && !lockedUntil.after(new Date()));
 	}
 
 	@Override
@@ -178,6 +196,26 @@ public class Users implements UserDetails, Serializable {
 	 */
 	public void setAccountNonLocked(boolean accountNonLocked) {
 		this.accountNonLocked = accountNonLocked;
+		this.lockedUntil = null;
+		if (accountNonLocked) {
+			this.failedLoginAttempts = 0;
+		}
+	}
+
+	public int getFailedLoginAttempts() {
+		return failedLoginAttempts == null ? 0 : failedLoginAttempts;
+	}
+
+	public void setFailedLoginAttempts(int failedLoginAttempts) {
+		this.failedLoginAttempts = failedLoginAttempts;
+	}
+
+	public Date getLockedUntil() {
+		return lockedUntil;
+	}
+
+	public void setLockedUntil(Date lockedUntil) {
+		this.lockedUntil = lockedUntil;
 	}
 
 	/**

@@ -10,7 +10,7 @@ public class Patterns {
 	
 	
 	// User
-	public static final String USER_PASSWORD		= "(?=.*\\d)(?=.*[a-z])(?=.*[A-Z]).{8,}";
+	public static final String USER_PASSWORD		= "(?=.*\\d)(?=.*[a-z])(?=.*[A-Z]).{12,}";
 	public static final String USER_ROLE			= "USER|ADMIN|API";
 													  
 	// User Profile
