@@ -2,6 +2,9 @@ package io.digisic.bank.security;
 
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
+import javax.persistence.EntityManager;
+import javax.persistence.LockModeType;
+import javax.persistence.PersistenceContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,7 +13,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.digisic.bank.model.security.Users;
@@ -29,20 +31,23 @@ public class AuthenticationEventListener {
 	@Autowired
 	private UserRepository userRepository;
 
+	@PersistenceContext
+	private EntityManager entityManager;
+
 	@Value("${io.digisic.security.lockout.max-attempts:5}")
 	private int maxFailedAttempts;
 
 	@Value("${io.digisic.security.lockout.duration-minutes:15}")
 	private long lockoutDurationMinutes;
 
-	// Own transaction: the API auth path rolls back its transaction on failure
+	// Joins the API auth transaction when there is one; the row lock serialises concurrent attempts
 	@EventListener
-	@Transactional(propagation = Propagation.REQUIRES_NEW)
-	public synchronized void onFailure(AuthenticationFailureBadCredentialsEvent event) {
+	@Transactional
+	public void onFailure(AuthenticationFailureBadCredentialsEvent event) {
 
-		Users user = userRepository.findByUsername(event.getAuthentication().getName());
+		Users user = findAndLock(event.getAuthentication().getName());
 
-		if (user == null) {
+		if (user == null || !user.isAccountNonLocked()) {
 			return;
 		}
 
@@ -59,19 +64,28 @@ public class AuthenticationEventListener {
 			user.setLockedUntil(new Date(System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(lockoutDurationMinutes)));
 			LOG.warn("Account locked for " + lockoutDurationMinutes + " minutes after " + attempts + " failed login attempts: user id " + user.getId());
 		}
-
-		userRepository.save(user);
 	}
 
 	@EventListener
-	@Transactional(propagation = Propagation.REQUIRES_NEW)
-	public synchronized void onSuccess(AuthenticationSuccessEvent event) {
+	@Transactional
+	public void onSuccess(AuthenticationSuccessEvent event) {
 
-		Users user = userRepository.findByUsername(event.getAuthentication().getName());
+		Users user = findAndLock(event.getAuthentication().getName());
 
 		if (user != null && (user.getFailedLoginAttempts() > 0 || user.getLockedUntil() != null)) {
 			user.setAccountNonLocked(true);
-			userRepository.save(user);
 		}
+	}
+
+	private Users findAndLock(String username) {
+
+		Users user = userRepository.findByUsername(username);
+
+		if (user != null) {
+			// Re-read under a row lock so a concurrent update is neither lost nor overwritten
+			entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
+		}
+
+		return user;
 	}
 }

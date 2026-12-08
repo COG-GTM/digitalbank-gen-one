@@ -64,6 +64,8 @@ public class UserService {
 	/*
 	 * Rest API Authentication service
 	 */
+	// Commit on bad credentials so the failed-login count is kept (account lockout)
+	@Transactional(noRollbackFor = RestInvalidArguementException.class)
 	public String authenticateUser (String username, String password) {
 		
 		try {

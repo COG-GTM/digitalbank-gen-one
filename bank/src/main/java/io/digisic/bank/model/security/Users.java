@@ -23,6 +23,7 @@ import javax.persistence.TemporalType;
 import javax.validation.Valid;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.Pattern;
+import org.hibernate.annotations.DynamicUpdate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.GrantedAuthority;
@@ -37,6 +38,7 @@ import io.digisic.bank.util.Messages;
 import io.digisic.bank.util.Patterns;
 
 @Entity
+@DynamicUpdate
 public class Users implements UserDetails, Serializable {
 
 	private static final Logger LOG = LoggerFactory.getLogger(Users.class);
