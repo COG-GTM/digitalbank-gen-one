@@ -28,7 +28,7 @@ import org.hibernate.annotations.Immutable;
 public class AuditEvent {
 
 	@Id
-	@GeneratedValue(strategy = GenerationType.SEQUENCE)
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(updatable = false)
 	private Long id;
 
