@@ -88,7 +88,7 @@ class DigitalCreditApplicationTests {
 	}
 
 	@Test
-	@WithMockUser
+	@WithMockUser(roles = "API")
 	void defaultErrorResponsesKeepTheMessage() throws Exception {
 		mvc.perform(get("/error")
 					.accept(MediaType.APPLICATION_JSON)
