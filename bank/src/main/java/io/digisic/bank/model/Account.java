@@ -16,6 +16,8 @@ import javax.persistence.ManyToOne;
 import javax.persistence.OneToMany;
 import javax.persistence.OneToOne;
 import javax.persistence.OrderBy;
+
+import org.hibernate.annotations.DynamicUpdate;
 import org.springframework.format.annotation.DateTimeFormat;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -23,7 +25,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonProperty.Access;
 import io.digisic.bank.model.security.Users;
 
+/*
+ * Dynamic updates write only changed columns, so a rename or co-owner change made from a
+ * stale copy cannot overwrite a balance posted concurrently (Kestrel Bank RACM-01).
+ */
 @Entity
+@DynamicUpdate
 public class Account {
 		
 	@Id

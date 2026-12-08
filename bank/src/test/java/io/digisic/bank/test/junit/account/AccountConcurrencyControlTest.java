@@ -21,6 +21,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import io.digisic.bank.exception.RestNotAcceptableException;
 import io.digisic.bank.model.Account;
@@ -48,6 +50,9 @@ public class AccountConcurrencyControlTest {
 
 	@Autowired
 	private UserService userService;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 
 	private Users jsmith;
 	private Account jointChecking;
@@ -180,5 +185,28 @@ public class AccountConcurrencyControlTest {
 
 		assertEquals(0, new BigDecimal("100.00").compareTo(balance(account)));
 		assertEquals(0, new BigDecimal("100.00").compareTo(accountService.getLatestAccountTransaction(account).getRunningBalance()));
+	}
+
+	@Test
+	public void renameFromStaleCopyDoesNotRestoreSpentFunds() {
+		BigDecimal before = balance(jointChecking);
+
+		// Like an open-in-view request: the account is loaded, a debit commits, then the rename saves.
+		new TransactionTemplate(transactionManager).execute(status -> {
+			Account stale = accountService.getAccountById(jointChecking.getId());
+			ExecutorService other = Executors.newSingleThreadExecutor();
+			try {
+				other.submit(() -> accountService.debitWithinLimit(jointChecking, amount(BigDecimal.ONE))).get(60, TimeUnit.SECONDS);
+			} catch (Exception e) {
+				throw new IllegalStateException(e);
+			} finally {
+				other.shutdownNow();
+			}
+			stale.setName("Kestrel Bank joint checking");
+			accountService.updateAccount(stale);
+			return null;
+		});
+
+		assertEquals(0, before.subtract(BigDecimal.ONE).compareTo(balance(jointChecking)));
 	}
 }
