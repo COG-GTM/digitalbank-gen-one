@@ -302,7 +302,8 @@ public class SecurityControlsTest {
 			mvc.perform(post("/login").with(csrf()).param("username", "admin@demo.io").param("password", ADMIN_PASSWORD))
 				.andExpect(redirectedUrl("/home"));
 		}
-		String body = mvc.perform(get("/home").session(oldest)).andReturn().getResponse().getContentAsString();
-		assertTrue(body.contains("expired"), "oldest of 4 sessions is expired by the 3-session limit");
+		mvc.perform(post("/account/update").with(csrf()).session(oldest).header("X-Requested-With", "XMLHttpRequest"))
+			.andExpect(status().isUnauthorized());
+		mvc.perform(get("/home").session(oldest)).andExpect(redirectedUrl("/login"));
 	}
 }

@@ -21,6 +21,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.session.SimpleRedirectSessionInformationExpiredStrategy;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenBasedRememberMeServices;
@@ -227,7 +228,14 @@ public class MultiHttpSecurityConfig {
 					.and()
 				.sessionManagement()
 					.sessionCreationPolicy(SessionCreationPolicy.ALWAYS)
-					.maximumSessions(iMaxSessions).maxSessionsPreventsLogin(false);
+					.maximumSessions(iMaxSessions).maxSessionsPreventsLogin(false)
+					.expiredSessionStrategy(event -> {
+						// Evicted session: AJAX callers get 401 so the page reports failure; pages go to sign-in
+						if ("XMLHttpRequest".equals(event.getRequest().getHeader("X-Requested-With")))
+							event.getResponse().sendError(401);
+						else
+							new SimpleRedirectSessionInformationExpiredStrategy(Constants.URI_LOGIN).onExpiredSessionDetected(event);
+					});
 		
 			// Plaintext requests (e.g. the 8080 connector) are redirected to HTTPS before any session or cookie is issued
 			http.requiresChannel().anyRequest().requiresSecure();
