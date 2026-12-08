@@ -18,7 +18,7 @@ Digital Bank is a sample application that was developed for exploratory purposes
 No secret has a committed default. Supply them as environment variables (or a git-ignored `.env` file for Docker Compose):
 
 * `DIGITALBANK_KEYSTORE_PASSWORD` - required for HTTPS (embedded server, Docker image, Docker Compose, Kubernetes). Without it, embedded HTTPS stops at startup.
-* `DIGITALBANK_KEYSTORE` - optional path to a rotated keystore (defaults to the bundled demo keystore `keystore/digisic.p12`, which is public and must be rotated before any non-local use).
+* `DIGITALBANK_KEYSTORE` - optional absolute path to a rotated keystore (Tomcat and the app resolve relative paths differently) (defaults to the bundled demo keystore `keystore/digisic.p12`, which is public and must be rotated before any non-local use).
 * `DIGITALBANK_JWT_SECRET` - API token signing key, at least 32 bytes (e.g. `openssl rand -base64 48`). If unset, a random key is generated at each start (single-instance only; `deploy-digibank.sh` requires it on Kubernetes so all pods share one key).
 * `DIGITALBANK_OBP_CONSUMER_KEY` - Open Banking consumer key. The Compose and Kubernetes manifests set the Open Banking flag (`io.digisic.bank.obp.enabled`) off until you supply it (Compose: also set `DIGITALBANK_OBP_ENABLED=true`; Kubernetes: set `IO_DIGISIC_BANK_OBP_ENABLED` and `IO_DIGISIC_BANK_OBP_HOST`).
 
