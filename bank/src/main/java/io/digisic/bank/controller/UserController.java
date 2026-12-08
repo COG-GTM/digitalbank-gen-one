@@ -93,6 +93,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Create a new User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PostMapping(Constants.URI_API_USR)
 	public ResponseEntity<?> createNewUser(@RequestParam(defaultValue=Patterns.ROLE_USER)
