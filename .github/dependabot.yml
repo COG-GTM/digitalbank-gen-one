@@ -8,12 +8,6 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
-  - package-ecosystem: maven
-    directory: "/credit"
-    schedule:
-      interval: weekly
-    labels:
-      - dependencies
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

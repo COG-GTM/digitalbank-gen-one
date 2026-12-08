@@ -20,7 +20,7 @@ Audit reference: Group Internal Audit — Technology, Risk & Control Matrix **RA
 | Baseline test suite | `bank/src/test/java/io/digisic/bank/test/unit/`: application context loads, anonymous → login redirect, seeded login works, bad password rejected, API denies anonymous and invalid tokens, API token flow works. | Surefire report |
 | Code ownership | `.github/CODEOWNERS`: `@COG-GTM/kestrel-platform` owns everything; `@COG-GTM/kestrel-security` co-owns security config, JWT code, keystore, `application.properties`, POMs and `.github/`. | CODEOWNERS review requests on PRs |
 | Change record | `.github/pull_request_template.md`: ticket link, change-risk rating, test evidence, rollback plan, security and segregation-of-duties checklist. | PR description |
-| Dependency hygiene | `.github/dependabot.yml`: weekly Maven (`/bank`, `/`) and GitHub Actions updates. | Dependabot PRs |
+| Dependency hygiene | `.github/dependabot.yml`: weekly Maven (`/bank`, the module the CI gate builds) and GitHub Actions updates. | Dependabot PRs |
 
 > The `kestrel-platform` and `kestrel-security` teams are placeholders. Repo admins must create
 > them (or replace them with the real owning teams) with **write** access, or CODEOWNERS
