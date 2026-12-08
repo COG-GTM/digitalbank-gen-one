@@ -362,19 +362,8 @@ public class AccountController extends CommonController {
 		// if it is a DEBIT Transaction
 		if (bDebit) {
 			
-			// check that amount is not greater than available
-			BigDecimal maxAvailable = account.getCurrentBalance().add(account.getAccountType().getOverdraftLimit());
-			
-			if (transaction.getAmount().compareTo(maxAvailable) == 1) {
-				throw new RestNotAcceptableException ("The withdraw amount ($" 
-						 							  + transaction.getAmount()
-						 							  + ") is greater than the available balance ($"
-						 							  + account.getCurrentBalance() + ") and overdraft limit ($"
-						 							  + account.getAccountType().getOverdraftLimit() + ").");
-			}
-			
-			// Add new Debit Transaction
-			accountService.debitTransaction(account, transaction);
+			// Add new Debit Transaction (rejected with 406 above balance + overdraft limit)
+			accountService.debitWithinLimit(account, transaction);
 			
 			LOG.debug("REST New Transaction: Add new DEBIT Transaction");
 		} 
@@ -411,18 +400,8 @@ public class AccountController extends CommonController {
 			throw new RestBadRequestException("Can not transfer from and to the same account.");
 		}
 		
-		// check that amount is not greater than available
-		BigDecimal maxAvailable = fromAccount.getCurrentBalance().add(fromAccount.getAccountType().getOverdraftLimit());
-		
-		if (transaction.getAmount().compareTo(maxAvailable) > 0) {
-			throw new RestNotAcceptableException ("The transfer amount ($" 
-												  + transaction.getAmount()
-												  + ") is greater than the available balance ($"
-												  + fromAccount.getCurrentBalance() + ") and overdraft limit ($"
-												  + fromAccount.getAccountType().getOverdraftLimit() + ").");
-		}
-		
-		accountService.transfer(fromAccount, toAccount, transaction);
+		// Rejected with 406 above balance + overdraft limit, checked under row lock
+		accountService.transferWithinLimit(fromAccount, toAccount, transaction, true);
 		
 		return ResponseEntity.ok(accountService.getLastTwoAccountTransactions(fromAccount));
 	}

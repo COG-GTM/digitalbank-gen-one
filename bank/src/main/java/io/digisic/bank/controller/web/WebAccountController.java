@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import io.digisic.bank.exception.RestNotAcceptableException;
 import io.digisic.bank.model.Account;
 import io.digisic.bank.model.AccountTransaction;
 import io.digisic.bank.model.security.Users;
@@ -520,6 +521,23 @@ public class WebAccountController extends WebCommonController {
 			}
 		}
 		
+		if (!bError) {
+			
+			// Set Transaction Description
+			accountTransaction.setDescription("Online Withdrawl");
+			
+			// Set Transaction Type
+			accountTransaction.setTransactionType(accountService.getTransactionTypeByCode(Constants.ACCT_TRAN_TYPE_WITHDRAWL_CODE));
+			
+			// SaveTransaction (balance + overdraft limit re-checked under row lock)
+			try {
+				accountService.debitWithinLimit(account, accountTransaction);
+			} catch (RestNotAcceptableException e) {
+				bError = true;
+				model.addAttribute(MODEL_ATT_ERROR_MSG, e.getMessage());
+			}
+		}
+		
 		if (bError) {
 			
 			// Get all accounts
@@ -535,15 +553,6 @@ public class WebAccountController extends WebCommonController {
 			return Constants.VIEW_WITHDRAW;
 			
 		}
-		
-		// Set Transaction Description
-		accountTransaction.setDescription("Online Withdrawl");
-		
-		// Set Transaction Type
-		accountTransaction.setTransactionType(accountService.getTransactionTypeByCode(Constants.ACCT_TRAN_TYPE_WITHDRAWL_CODE));
-		
-		// SaveTransaction
-		accountService.debitTransaction(account, accountTransaction);
 		
 		// if this is a checking account
 		if (accountService.isSavingsAccount(account)) {
@@ -627,8 +636,13 @@ public class WebAccountController extends WebCommonController {
 						 									 + ") must be greater than $0.00");
 				}else {
 				
-					// Execute Transfer
-					accountService.transfer(fromAcct, toAcct, accountTransaction);
+					// Execute Transfer (balance re-checked under row lock)
+					try {
+						accountService.transferWithinLimit(fromAcct, toAcct, accountTransaction, false);
+					} catch (RestNotAcceptableException e) {
+						bError = true;
+						model.addAttribute(MODEL_ATT_ERROR_MSG, e.getMessage());
+					}
 				}
 			} else {
 				

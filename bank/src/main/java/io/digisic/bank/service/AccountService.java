@@ -8,12 +8,18 @@ import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Optional;
+
+import javax.persistence.EntityManager;
+import javax.persistence.LockModeType;
+import javax.persistence.PersistenceContext;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.digisic.bank.exception.RestNotAcceptableException;
 import io.digisic.bank.model.Account;
 import io.digisic.bank.model.AccountStanding;
 import io.digisic.bank.model.AccountTransaction;
@@ -38,6 +44,9 @@ import io.digisic.bank.util.Constants;
 public class AccountService {
 	
 	private static final Logger LOG = LoggerFactory.getLogger(AccountService.class);
+	
+	@PersistenceContext
+	private EntityManager entityManager;
 	
 	@Autowired
 	private AccountRepository accountRepository;
@@ -379,7 +388,7 @@ public class AccountService {
 		
 		LOG.debug("Credit Transaction to Account:");
 		
-		account = this.getAccountById(account.getId());
+		account = this.lockAccount(account.getId());
 		BigDecimal balance = account.getCurrentBalance();
 		List<AccountTransaction> atl = account.getAcountTransactionList();
 		
@@ -436,7 +445,7 @@ public class AccountService {
 		
 		LOG.debug("Debit Transaction from Account:");
 		
-		account = this.getAccountById(account.getId());
+		account = this.lockAccount(account.getId());
 		
 		List<AccountTransaction> atl = account.getAcountTransactionList();
 		
@@ -500,6 +509,10 @@ public class AccountService {
 		
 		LOG.debug("Transfer Between Accounts:");
 		
+		// Lock both rows in ascending id order so opposing transfers cannot deadlock
+		this.lockAccount(Math.min(fromAccount.getId(), toAccount.getId()));
+		this.lockAccount(Math.max(fromAccount.getId(), toAccount.getId()));
+		
 		// From Transaction
 		fromAccount = this.getAccountById(fromAccount.getId());
 		AccountTransaction fromAt = new AccountTransaction();
@@ -519,6 +532,59 @@ public class AccountService {
 		creditTransaction(toAccount, toAt);
 		
 		LOG.debug("Transfer Between Accounts: Accounts Updated.");
+	}
+	
+	/*
+	 * Debit the account only if the amount is within its balance plus overdraft limit,
+	 * checked while the account row is locked.
+	 */
+	public void debitWithinLimit(Account account, AccountTransaction accountTransaction) {
+		
+		Account locked = this.lockAccount(account.getId());
+		checkAvailableFunds(locked, accountTransaction.getAmount(), "withdraw", true);
+		debitTransaction(locked, accountTransaction);
+	}
+	
+	/*
+	 * Transfer only if the amount is within the source balance (plus overdraft limit when
+	 * allowed), checked while both account rows are locked.
+	 */
+	public void transferWithinLimit(Account fromAccount, Account toAccount, AccountTransaction accountTransaction,
+									boolean allowOverdraft) {
+		
+		this.lockAccount(Math.min(fromAccount.getId(), toAccount.getId()));
+		this.lockAccount(Math.max(fromAccount.getId(), toAccount.getId()));
+		checkAvailableFunds(this.lockAccount(fromAccount.getId()), accountTransaction.getAmount(), "transfer", allowOverdraft);
+		transfer(fromAccount, toAccount, accountTransaction);
+	}
+	
+	private void checkAvailableFunds(Account account, BigDecimal amount, String action, boolean allowOverdraft) {
+		
+		BigDecimal overdraftLimit = account.getAccountType().getOverdraftLimit();
+		BigDecimal maxAvailable = allowOverdraft ? account.getCurrentBalance().add(overdraftLimit) : account.getCurrentBalance();
+		
+		if (amount.compareTo(maxAvailable) > 0) {
+			throw new RestNotAcceptableException("The " + action + " amount ($" + amount
+					+ ") is greater than the available balance ($" + account.getCurrentBalance() + ")"
+					+ (allowOverdraft ? " and overdraft limit ($" + overdraftLimit + ")." : "."));
+		}
+	}
+	
+	/*
+	 * Kestrel Bank RACM-01: take a row lock (SELECT ... FOR UPDATE) on the account and reload
+	 * its balance, so concurrent money movement on one account is serialised and cannot
+	 * lose updates or overspend. Re-entrant within the current transaction.
+	 */
+	private Account lockAccount(Long id) {
+		
+		Account account = entityManager.find(Account.class, id);
+		
+		if (account != null && entityManager.getLockMode(account) != LockModeType.PESSIMISTIC_WRITE) {
+			entityManager.flush();
+			entityManager.refresh(account, LockModeType.PESSIMISTIC_WRITE);
+		}
+		
+		return account;
 	}
 	
 	/*
