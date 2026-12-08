@@ -9,7 +9,7 @@ Digital Bank is a sample application that was developed for exploratory purposes
 ## Prerequisites
 
 * Install [Java SDK](https://openjdk.java.net/)
-  * [Java SDK 8](https://www.oracle.com/technetwork/java/javase/downloads/jdk8-downloads-2133151.html) - Required only for JUnit tests using CodeSV mock services.
+  * Java SDK 11 or later is required (Spring Boot 2.7). CodeSV-based tests and their Java 8 requirement have been removed.
 * Install [Apache Maven](https://maven.apache.org/install.html)
 * Install [Eclipse IDE](https://www.eclipse.org/ide/), [Spring Tools Suite](https://spring.io/tools) or [IntelliJ](https://www.jetbrains.com/idea/)
 
