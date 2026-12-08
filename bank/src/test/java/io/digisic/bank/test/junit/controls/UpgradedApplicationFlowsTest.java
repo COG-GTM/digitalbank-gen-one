@@ -103,7 +103,7 @@ class UpgradedApplicationFlowsTest {
 		String html = mvc.perform(get("/account/checking-view")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
 		assertThat(jqueryVersions(html)).containsExactly("3.7.1");
-		assertThat(html).contains("/js/lib/data-table/jquery.dataTables-1.13.11.min.js").doesNotContain("datatables.min.js");
+		assertThat(html).contains("/js/lib/data-table/jquery.dataTables-1.13.11.min.js", "/js/lib/data-table/dataTables.bootstrap4-1.13.11.min.js").doesNotContain("datatables.min.js");
 	}
 
 	@Test
