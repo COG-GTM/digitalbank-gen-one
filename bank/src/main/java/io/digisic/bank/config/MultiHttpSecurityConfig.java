@@ -21,7 +21,9 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
+import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import io.digisic.bank.security.JwtTokenFilterConfigurer;
@@ -157,6 +159,15 @@ public class MultiHttpSecurityConfig {
         	
         	// The H2 console's own forms cannot carry the Spring Security CSRF token; access is still ADMIN-only
         	http.csrf().ignoringAntMatchers(Constants.URI_H2_CONSOLE);
+        	
+        	// Session timed out while a form was open: send the customer to sign in again instead of a bare 403
+        	AccessDeniedHandlerImpl forbidden = new AccessDeniedHandlerImpl();
+        	http.exceptionHandling().accessDeniedHandler((request, response, denied) -> {
+        		if (denied instanceof MissingCsrfTokenException && request.getRequestedSessionId() != null && !request.isRequestedSessionIdValid())
+        			response.sendRedirect(request.getContextPath() + Constants.URI_LOGIN);
+        		else
+        			forbidden.handle(request, response, denied);
+        	});
         	
         	// Persistent remember-me tokens: revoked on logout, rotated on use, stolen-cookie replay detected
         	JdbcTokenRepositoryImpl rememberMeTokens = new JdbcTokenRepositoryImpl();

@@ -84,6 +84,15 @@ public class SecurityControlsTest {
 	}
 
 	@Test
+	public void formPostAfterSessionTimeoutRedirectsToLogin() throws Exception {
+		Long acctId = accountService.getCheckingAccounts(userService.findByUsername(CUSTOMER)).get(0).getId();
+		mvc.perform(post("/account/xfer-between")
+				.with(request -> { request.setRequestedSessionId("timed-out"); request.setRequestedSessionIdValid(false); return request; })
+				.param("fromAccount", acctId.toString()).param("toAccount", acctId.toString()).param("amount", "1.00"))
+			.andExpect(redirectedUrl("/login"));
+	}
+
+	@Test
 	public void passwordChangePostWithoutCsrfTokenIsForbidden() throws Exception {
 		mvc.perform(post("/user/password").with(user(CUSTOMER).roles("USER", "API"))
 				.param("currentPassword", SEED_PASSWORD).param("newPassword", "Attacker123!"))
