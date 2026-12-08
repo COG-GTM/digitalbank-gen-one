@@ -1,0 +1,35 @@
+# Kestrel Bank code owners (RACM-08, KB-CM-01).
+# Placeholder teams: repo admins must create these as visible (not secret) teams with write access
+# and enable "Require review from Code Owners" on master (see docs/CHANGE_MANAGEMENT.md).
+
+# Default owner for everything
+*                                   @COG-GTM/kestrel-platform
+
+# Security-sensitive code: authentication, authorisation, tokens, TLS material.
+# Owned by Security ONLY, so a Platform approval cannot satisfy code-owner review here.
+# The whole bank module: everything packaged into the deployed WAR (all Java code, resources,
+# templates, static JS/CSS/HTML, webapp/ META-INF and WEB-INF incl. web.xml and bundled libraries),
+# its Dockerfile, POM, Maven wrapper (mvnw) and settings, and all tests and test resources (so the
+# CI gate cannot be emptied by excluding or editing tests). One directory rule, so new or renamed
+# files cannot fall out of Security review.
+/bank/                                           @COG-GTM/kestrel-security
+# Bank prose docs are not built, packaged or executed: Platform may approve them.
+/bank/*.md                                       @COG-GTM/kestrel-platform
+# Deployment manifests and the JMS broker image: runtime hosts/credentials wiring (e.g. the
+# credit-service host) and the broker that bank and credit exchange credit applications through.
+/deploy/                                         @COG-GTM/kestrel-security
+/broker/                                         @COG-GTM/kestrel-security
+# Digital Credit service (card data API): the whole module - its authentication, role model,
+# API role checks, credentials, TLS material, POM and Dockerfile.
+/credit/                                         @COG-GTM/kestrel-security
+
+# Build, dependencies and change-management controls
+# Root POM and Maven settings (.mvn/maven.config, jvm.config, extensions) can change test behaviour.
+/pom.xml                            @COG-GTM/kestrel-security
+/.mvn/                              @COG-GTM/kestrel-security
+/.github/                           @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+# CI gate definition and this ownership file: Security only, so a PR cannot weaken its own gate
+# without Security approval.
+/.github/workflows/                 @COG-GTM/kestrel-security
+/.github/CODEOWNERS                 @COG-GTM/kestrel-security
+/docs/CHANGE_MANAGEMENT.md          @COG-GTM/kestrel-platform @COG-GTM/kestrel-security

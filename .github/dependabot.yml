@@ -1,0 +1,17 @@
+# Kestrel Bank - automated dependency updates (RACM-08, PCI DSS 6.3.3).
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: "/bank"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    labels:
+      - dependencies
+      - ci
