@@ -131,7 +131,7 @@ cd bank
 # smoke suite reports must exist (clean removes stale ones) and record at least one test, the
 # reports must be readable, and no test may be skipped.
 JAVA_HOME=/path/to/jdk-11 mvn -B clean package -DskipUnitTests=false -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false \
-  && for t in ApplicationContext WebSecurity ApiSecurity; do grep -Eq '<testsuite [^>]*tests="[1-9]' "target/surefire-reports/TEST-io.digisic.bank.test.unit.${t}SmokeTest.xml" || exit 1; done \
+  && ( for t in ApplicationContext WebSecurity ApiSecurity; do grep -Eq '<testsuite [^>]*tests="[1-9]' "target/surefire-reports/TEST-io.digisic.bank.test.unit.${t}SmokeTest.xml" || exit 1; done ) \
   && { grep -l '<skipped' target/surefire-reports/TEST-*.xml; [ $? -eq 1 ]; } && echo "gate OK"
 # reports: bank/target/surefire-reports/
 ```
