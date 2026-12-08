@@ -28,17 +28,20 @@ public class SampleDataLoggingTest {
 
 	private final Logger logger = (Logger) LoggerFactory.getLogger(SampleData.class);
 	private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+	private Level originalLevel;
 
 	@BeforeEach
 	public void attachAppender() {
 		appender.start();
 		logger.addAppender(appender);
+		originalLevel = logger.getLevel();
 		logger.setLevel(Level.DEBUG);
 	}
 
 	@AfterEach
 	public void detachAppender() {
 		logger.detachAppender(appender);
+		logger.setLevel(originalLevel);
 	}
 
 	@Test

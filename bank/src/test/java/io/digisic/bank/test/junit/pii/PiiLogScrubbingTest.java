@@ -70,19 +70,23 @@ public class PiiLogScrubbingTest {
 	private MockMvc mvc;
 
 	private final Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+	private final Logger bankLogger = (Logger) LoggerFactory.getLogger("io.digisic.bank");
 	private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+	private Level originalLevel;
 
 	@BeforeEach
 	public void setUp() {
 		mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
 		appender.start();
 		root.addAppender(appender);
-		((Logger) LoggerFactory.getLogger("io.digisic.bank")).setLevel(Level.DEBUG);
+		originalLevel = bankLogger.getLevel();
+		bankLogger.setLevel(Level.DEBUG);
 	}
 
 	@AfterEach
 	public void tearDown() {
 		root.detachAppender(appender);
+		bankLogger.setLevel(originalLevel);
 	}
 
 	@Test
