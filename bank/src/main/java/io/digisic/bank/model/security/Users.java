@@ -17,6 +17,7 @@ import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.OneToMany;
 import javax.persistence.OneToOne;
+import javax.persistence.Version;
 import javax.persistence.OrderBy;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
@@ -48,6 +49,12 @@ public class Users implements UserDetails, Serializable {
 	@Column(nullable = false, updatable = false)
 	@JsonProperty(access = Access.READ_ONLY)
 	private Long id;
+
+	// Stops a stale full-row write (password change, admin action) from overwriting a concurrent lockout
+	@JsonIgnore
+	@Version
+	@Column(columnDefinition = "bigint default 0 not null")
+	private long version;
 
 	@JsonProperty(access = Access.READ_ONLY)
 	private String username;

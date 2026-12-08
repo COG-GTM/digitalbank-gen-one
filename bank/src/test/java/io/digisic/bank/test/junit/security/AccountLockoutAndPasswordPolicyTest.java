@@ -32,6 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
@@ -166,6 +167,23 @@ public class AccountLockoutAndPasswordPolicyTest {
 		// Simulates a correct guess that passed the pre-authentication lock check just before the lock was saved
 		assertThrows(LockedException.class, () -> authenticationEventListener.onSuccess(
 				new AuthenticationSuccessEvent(new UsernamePasswordAuthenticationToken(username, null))));
+
+		Users user = reload();
+		assertFalse(user.isAccountNonLocked());
+		assertEquals(MAX_ATTEMPTS, user.getFailedLoginAttempts());
+	}
+
+	@Test
+	public void staleUserWriteCannotClearConcurrentLock() throws Exception {
+
+		Users stale = reload();
+
+		for (int i = 0; i < MAX_ATTEMPTS; i++) {
+			badWebLogin(username);
+		}
+
+		assertThrows(ObjectOptimisticLockingFailureException.class,
+				() -> userService.changePassword(stale, randomStrongPassword()));
 
 		Users user = reload();
 		assertFalse(user.isAccountNonLocked());
