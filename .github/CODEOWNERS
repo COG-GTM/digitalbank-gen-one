@@ -5,14 +5,15 @@
 # Default owner for everything
 *                                   @COG-GTM/kestrel-platform
 
-# Security-sensitive code: authentication, authorisation, tokens, TLS material
-/bank/src/main/java/io/digisic/bank/config/      @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/security/    @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/controller/AuthenticationController.java  @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/service/UserService.java                  @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/service/UserSecurityService.java          @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+# Security-sensitive code: authentication, authorisation, tokens, TLS material.
+# Owned by Security ONLY, so a Platform approval cannot satisfy code-owner review here.
+/bank/src/main/java/io/digisic/bank/config/      @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/security/    @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/controller/AuthenticationController.java  @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/service/UserService.java                  @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/service/UserSecurityService.java          @COG-GTM/kestrel-security
 /bank/src/main/resources/keystore/               @COG-GTM/kestrel-security
-/bank/src/main/resources/application.properties  @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+/bank/src/main/resources/application.properties  @COG-GTM/kestrel-security
 
 # Build, dependencies and change-management controls
 /pom.xml                            @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
