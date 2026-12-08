@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import io.digisic.bank.audit.AuditEventType;
+import io.digisic.bank.audit.AuditOutcome;
+import io.digisic.bank.audit.AuditService;
 import io.digisic.bank.model.Account;
 import io.digisic.bank.model.AccountTransaction;
 import io.digisic.bank.model.security.Users;
@@ -38,6 +41,9 @@ public class WebAccountController extends WebCommonController {
 	
 	@Autowired
 	private UserService userService;
+	
+	@Autowired
+	private AuditService auditService;
 	
 		
 	@GetMapping(Constants.URI_CHK_ADD)
@@ -367,6 +373,9 @@ public class WebAccountController extends WebCommonController {
 		// Check amount is greater than zero
 		if (accountTransaction.getAmount().signum() != 1) {
 			
+			auditService.record(AuditEventType.DEPOSIT, AuditOutcome.FAILURE, String.valueOf(account.getAccountNumber()), 
+					accountTransaction.getAmount(), "reason=NonPositiveAmount");
+			
 			// Return error
 			model.addAttribute(MODEL_ATT_ERROR_MSG, "The deposit amount ($" 
 													 + accountTransaction.getAmount()
@@ -477,6 +486,9 @@ public class WebAccountController extends WebCommonController {
 		}
 		
 		if (bError) {
+			
+			auditService.record(AuditEventType.WITHDRAWAL, AuditOutcome.FAILURE, String.valueOf(account.getAccountNumber()), 
+					accountTransaction.getAmount(), "reason=Rejected");
 			
 			// Get all accounts
 			List<Account> accountList = accountService.getCheckingAccounts(user);
@@ -593,6 +605,9 @@ public class WebAccountController extends WebCommonController {
 		}
 		
 		if (bError) {
+			
+			auditService.record(AuditEventType.TRANSFER, AuditOutcome.FAILURE, String.valueOf(fromAcct.getAccountNumber()), 
+					accountTransaction.getAmount(), "toAccount=" + toAcct.getAccountNumber() + " reason=Rejected");
 			
 			// Get all accounts
 			List<Account> accountList = accountService.getCheckingAccounts(user);
