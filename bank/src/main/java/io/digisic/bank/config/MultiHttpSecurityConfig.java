@@ -48,9 +48,8 @@ public class MultiHttpSecurityConfig {
 	    	Constants.URI_SIGNUP,
 	    	Constants.URI_H2_CONSOLE,
 	    	Constants.URI_SWAGGER_UI,
-	    	Constants.URI_SWAGGER_V2,
 	    	Constants.URI_SWAGGER_RES,
-	    	Constants.URI_SWAGGER_CONF,
+	    	Constants.URI_OPENAPI_DOCS,
 	    	Constants.URI_MANAGER_RES,
 	    	Constants.URI_FAVICON_RES
 	    	
