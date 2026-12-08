@@ -20,12 +20,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.digisic.bank.service.SampleDataService;
+import io.digisic.bank.util.Messages;
 
 /**
  * KB-VM-01: the application still boots and serves login, dashboard, transfer, Swagger and the JWT API on
@@ -135,6 +137,24 @@ class UpgradedApplicationFlowsTest {
 				.andExpect(jsonPath("$.emailAddress").value(SampleDataService.SMPL_MALE_EMAIL));
 		mvc.perform(get("/api/v1/user/profile").header("Authorization", "Bearer " + token + "x"))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void apiRequestBodiesAreStillBeanValidated() throws Exception {
+		String body = mvc.perform(post("/api/v1/auth")
+					.param("username", SampleDataService.SMPL_MALE_EMAIL)
+					.param("password", SampleDataService.SMPL_COMMON_PASSWORD))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		String token = new ObjectMapper().readTree(body).path("authToken").asText();
+
+		String errors = mvc.perform(post("/api/v1/user/account")
+					.header("Authorization", "Bearer " + token)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{}"))
+				.andExpect(status().isBadRequest())
+				.andReturn().getResponse().getContentAsString();
+		assertThat(errors).contains(Messages.ACCT_NAME_REQ);
 	}
 
 	private static List<String> jqueryVersions(String html) {
