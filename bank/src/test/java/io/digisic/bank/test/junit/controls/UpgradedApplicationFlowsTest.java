@@ -77,6 +77,15 @@ class UpgradedApplicationFlowsTest {
 
 	@Test
 	@WithUserDetails("jsmith@demo.io")
+	void accountViewDoesNotLoadABundledLegacyJquery() throws Exception {
+		String html = mvc.perform(get("/account/checking-view")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+		assertThat(jqueryVersions(html)).containsExactly("3.7.1");
+		assertThat(html).contains("/js/lib/data-table/jquery.dataTables-1.13.11.min.js").doesNotContain("datatables.min.js");
+	}
+
+	@Test
+	@WithUserDetails("jsmith@demo.io")
 	void transferBetweenAccountsSucceeds() throws Exception {
 		String html = mvc.perform(get("/account/xfer-between")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 		List<String> accounts = new ArrayList<>();

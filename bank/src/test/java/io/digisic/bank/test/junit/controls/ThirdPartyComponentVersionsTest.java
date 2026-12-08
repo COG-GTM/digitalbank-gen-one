@@ -3,9 +3,17 @@ package io.digisic.bank.test.junit.controls;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import org.apache.catalina.util.ServerInfo;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringBootVersion;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.SpringVersion;
 import org.springframework.security.core.SpringSecurityCoreVersion;
 
@@ -50,5 +58,18 @@ class ThirdPartyComponentVersionsTest {
 				.isInstanceOf(ClassNotFoundException.class);
 		assertThatThrownBy(() -> Class.forName("com.ca.codesv.engine.junit5.VirtualServerResolver"))
 				.isInstanceOf(ClassNotFoundException.class);
+	}
+
+	@Test
+	void exactlyOneJqueryCoreBuildIsShippedAndItIs371() throws Exception {
+		Pattern banner = Pattern.compile("(?:/\\*! jQuery|jQuery JavaScript Library) v(\\d+\\.\\d+\\.\\d+)");
+		Map<String, String> found = new TreeMap<>();
+		for (Resource js : new PathMatchingResourcePatternResolver().getResources("classpath*:/static/**/*.js")) {
+			Matcher m = banner.matcher(new String(js.getInputStream().readAllBytes(), StandardCharsets.ISO_8859_1));
+			if (m.find()) {
+				found.put(js.getFilename(), m.group(1));
+			}
+		}
+		assertThat(found).containsExactly(org.assertj.core.api.Assertions.entry("jquery-3.7.1.min.js", "3.7.1"));
 	}
 }
