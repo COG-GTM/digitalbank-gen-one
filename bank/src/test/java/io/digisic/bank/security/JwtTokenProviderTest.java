@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import ch.qos.logback.classic.Level;
@@ -132,6 +133,19 @@ class JwtTokenProviderTest {
 			assertThat(ctx).hasFailed();
 			assertThat(ctx.getStartupFailure()).hasStackTraceContaining("revoked legacy key");
 		});
+	}
+
+	@Test
+	void legacyKeyWithTrailingNewlineOrAsBase64FailsStartup() throws Exception {
+		byte[] legacy = LegacyJwtKey.fromGitHistory();
+		for (String variant : new String[] { new String(legacy, StandardCharsets.UTF_8) + "\n", Base64.getEncoder().encodeToString(legacy) }) {
+			runner.withInitializer(ctx -> ctx.getEnvironment().getPropertySources().addFirst(
+					new MapPropertySource("reformatted-legacy-key", Collections.<String, Object>singletonMap(Constants.API_JWT_SECRET, variant))))
+				.run(ctx -> {
+					assertThat(ctx).hasFailed();
+					assertThat(ctx.getStartupFailure()).hasStackTraceContaining("revoked legacy key");
+				});
+		}
 	}
 
 	@Test

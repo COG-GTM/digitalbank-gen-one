@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
@@ -71,14 +73,27 @@ public class JwtTokenProvider {
 					+ "must be at least 256 bits (" + MIN_KEY_BYTES + " bytes); configured secret is " + (key.length * 8) + " bits");
 		}
 		
+		// Also catch the published key with surrounding whitespace (e.g. a trailing newline from --from-file) or as Base64 text
+		String trimmed = configuredSecret.trim();
+		List<byte[]> candidates = new ArrayList<>();
+		candidates.add(trimmed.getBytes(StandardCharsets.UTF_8));
 		try {
-			StringBuilder hex = new StringBuilder();
-			for (byte b : MessageDigest.getInstance("SHA-256").digest(key)) {
-				hex.append(String.format("%02x", b));
-			}
-			if (REVOKED_LEGACY_KEY_SHA256.equals(hex.toString())) {
-				throw new IllegalStateException("JWT signing secret (" + Constants.API_JWT_SECRET + " / DIGITALBANK_JWT_SECRET) "
-						+ "is the revoked legacy key that was published in source control; configure a new secret");
+			candidates.add(Base64.getDecoder().decode(trimmed));
+		} catch (IllegalArgumentException notBase64) {
+			// not Base64 text
+		}
+		
+		try {
+			MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+			for (byte[] candidate : candidates) {
+				StringBuilder hex = new StringBuilder();
+				for (byte b : sha256.digest(candidate)) {
+					hex.append(String.format("%02x", b));
+				}
+				if (REVOKED_LEGACY_KEY_SHA256.equals(hex.toString())) {
+					throw new IllegalStateException("JWT signing secret (" + Constants.API_JWT_SECRET + " / DIGITALBANK_JWT_SECRET) "
+							+ "is the revoked legacy key that was published in source control; configure a new secret");
+				}
 			}
 		} catch (NoSuchAlgorithmException e) {
 			throw new IllegalStateException("SHA-256 not available", e);
