@@ -29,7 +29,7 @@
 	<Parameter name="spring.jmx.default-domain" value="credit" />
 	<Parameter name="server.servlet.context-path" value="/credit" />
     <Parameter name="spring.config.location" value="${catalina.base}/conf/digitalcredit.properties" />
-    <Parameter name="logging.file" value="${catalina.base}/logs/digitalcredit.log" />
+    <Parameter name="logging.file.name" value="${catalina.base}/logs/digitalcredit.log" />
     
 
     <!-- Uncomment this to disable session persistence across Tomcat restarts -->
