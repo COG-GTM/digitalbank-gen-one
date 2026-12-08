@@ -103,6 +103,10 @@ of `.github/workflows/ci.yml`. Two layers stop a PR from weakening the gate it i
 4. At least one independent reviewer approves; code owners approve owned paths.
 5. Merge via the pull request using **Squash and merge** only (no direct pushes to `master`). Disable "Allow rebase merging" and "Allow merge commits" in repository settings: GitHub signs squash commits it creates, but "Rebase and merge" rewrites commits unsigned and cannot satisfy the signed-commits rule.
 6. Rollback: `git revert <merge-commit>` through the same PR process.
+7. Dependabot PRs: merge with the `@dependabot squash and merge` comment after CI passes and a
+   code owner approves. Dependabot is the PR author, so it performs the squash, and GitHub signs
+   the resulting commit, which satisfies "Require signed commits". This keeps squash-only and
+   signed commits with no bot exception; maintainers do not press the merge button on bot PRs.
 
 ## 5. Running the gate locally
 
