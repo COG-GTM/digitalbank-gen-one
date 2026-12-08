@@ -2936,7 +2936,8 @@
                     "type": "string"
                 },
                 "ssn": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Full SSN (###-##-####) is accepted on input; responses return a masked value (***-**-1234)."
                 },
                 "title": {
                     "type": "string"
