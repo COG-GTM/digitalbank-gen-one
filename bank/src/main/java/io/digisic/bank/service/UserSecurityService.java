@@ -29,7 +29,7 @@ public class UserSecurityService implements UserDetailsService {
 			throw new UsernameNotFoundException("User having username " + username + " not found.");
 		}
     
-		LOG.debug("Load User by Username: Found user: " + user);
+		LOG.debug("Load User by Username: Found user id " + user.getId());
     
 		return user;
 	}

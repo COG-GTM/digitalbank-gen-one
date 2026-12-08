@@ -1,0 +1,162 @@
+package io.digisic.bank.test.junit.pii;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.Random;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import io.digisic.bank.model.UserProfile;
+import io.digisic.bank.model.security.Role;
+import io.digisic.bank.model.security.Users;
+import io.digisic.bank.service.UserService;
+
+/*
+ * Kestrel Bank RACM-06 / KB-DP-03 (NIST SC-28, AU-3(3)): after a customer is created and
+ * logs in (form and API), no SSN, password, password hash or token is written to any log,
+ * and the profile API and credit application page only expose a masked SSN.
+ */
+@ExtendWith(SpringExtension.class)
+@SpringBootTest(properties = {
+		"logging.level.io.digisic.bank=DEBUG",
+		"logging.level.org.springframework.security=DEBUG" })
+public class PiiLogScrubbingTest {
+
+	@Autowired
+	private WebApplicationContext context;
+
+	@Autowired
+	private UserService userService;
+
+	private MockMvc mvc;
+
+	private final Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+	private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+
+	@BeforeEach
+	public void setUp() {
+		mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+		appender.start();
+		root.addAppender(appender);
+		((Logger) LoggerFactory.getLogger("io.digisic.bank")).setLevel(Level.DEBUG);
+	}
+
+	@AfterEach
+	public void tearDown() {
+		root.detachAppender(appender);
+	}
+
+	@Test
+	public void createAndLoginNeverLogsSecretsAndOnlyExposesMaskedSsn() throws Exception {
+
+		Random random = new Random();
+		String ssnDigits = "9" + String.format("%08d", random.nextInt(100_000_000));
+		String normalizedSsn = ssnDigits.substring(0, 3) + "-" + ssnDigits.substring(3, 5) + "-" + ssnDigits.substring(5);
+		String maskedSsn = "***-**-" + ssnDigits.substring(5);
+		String email = "kb.audit." + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+		String password = "Kb" + UUID.randomUUID().toString().replace("-", "").substring(0, 10) + "a1";
+
+		// 1. Create customer (SSN supplied in full, without separators, to exercise normalisation)
+		Users user = new Users(email, password);
+		user.setUserProfile(profile(email, ssnDigits));
+		userService.createUser(user, Role.ROLE_USER);
+		userService.addRole(user, Role.ROLE_API);
+		userService.addRole(user, Role.ROLE_ADMIN);
+
+		Users stored = userService.findByUsername(email);
+		String passwordHash = stored.getPassword();
+		assertThat(stored.getUserProfile().getSsn()).isEqualTo(normalizedSsn);
+
+		// 2. Web form login
+		MockHttpSession session = (MockHttpSession) mvc.perform(formLogin("/login").user(email).password(password))
+				.andExpect(redirectedUrl("/home"))
+				.andReturn().getRequest().getSession();
+
+		// 3. API login (JWT)
+		String authJson = mvc.perform(post("/api/v1/auth").param("username", email).param("password", password))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		String token = new ObjectMapper().readTree(authJson).get("authToken").asText();
+		assertThat(token).isNotBlank();
+
+		// 4. Profile APIs expose only the masked SSN
+		String currentProfile = mvc.perform(get("/api/v1/user/profile").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.ssn").value(maskedSsn))
+				.andReturn().getResponse().getContentAsString();
+		assertThat(currentProfile).doesNotContain(normalizedSsn).doesNotContain(ssnDigits);
+
+		String profileById = mvc.perform(get("/api/v1/user/" + stored.getId() + "/profile").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.ssn").value(maskedSsn))
+				.andReturn().getResponse().getContentAsString();
+		assertThat(profileById).doesNotContain(normalizedSsn).doesNotContain(ssnDigits);
+
+		// 5. Credit application page renders the masked SSN only
+		String creditApp = mvc.perform(get("/credit/credit-app").session(session))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		assertThat(creditApp).contains(maskedSsn).doesNotContain(normalizedSsn).doesNotContain(ssnDigits);
+
+		// 6. Log scrubbing: debug logging was active, yet nothing sensitive was written
+		List<String> logLines = appender.list.stream()
+				.flatMap(e -> Stream.concat(Stream.of(e.getFormattedMessage()),
+						e.getArgumentArray() == null ? Stream.empty() : Stream.of(e.getArgumentArray()).map(String::valueOf)))
+				.collect(Collectors.toList());
+
+		assertThat(logLines).anyMatch(l -> l.contains("Normalize SSN"));
+		assertThat(logLines).anyMatch(l -> l.contains("Load User by Username"));
+		assertThat(logLines)
+				.noneMatch(l -> l.contains(ssnDigits))
+				.noneMatch(l -> l.contains(normalizedSsn))
+				.noneMatch(l -> l.contains(password))
+				.noneMatch(l -> l.contains(passwordHash))
+				.noneMatch(l -> l.contains(token));
+	}
+
+	private static UserProfile profile(String email, String ssn) {
+		UserProfile profile = new UserProfile();
+		profile.setEmailAddress(email);
+		profile.setFirstName("Kestrel");
+		profile.setLastName("Customer");
+		profile.setTitle("Ms.");
+		profile.setGender("F");
+		profile.setDob(new java.util.Date(0));
+		profile.setSsn(ssn);
+		profile.setAddress("1 Audit Way");
+		profile.setLocality("Springfield");
+		profile.setRegion("IL");
+		profile.setPostalCode("62701");
+		profile.setCountry("US");
+		profile.setHomePhone("555-010-0100");
+		return profile;
+	}
+}

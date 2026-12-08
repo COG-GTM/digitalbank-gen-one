@@ -1,5 +1,6 @@
 package io.digisic.bank.model;
 
+import java.io.IOException;
 import java.util.Date;
 import javax.persistence.Column;
 import javax.persistence.Entity;
@@ -13,6 +14,10 @@ import org.springframework.format.annotation.DateTimeFormat;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonProperty.Access;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
 import io.digisic.bank.util.Messages;
 import io.digisic.bank.util.Patterns;
@@ -43,6 +48,7 @@ public class UserProfile {
 	@NotEmpty (message=Messages.USER_SSN_REQUIRED)
 	@Pattern(regexp=Patterns.USER_SSN, message=Messages.USER_SSN_FORMAT)
 	@Column(nullable=false, unique=true)
+	@JsonSerialize(using = MaskedSsnSerializer.class)
 	private String ssn;
 	  
 	@NotNull (message=Messages.USER_DOB_REQUIRED)
@@ -88,6 +94,33 @@ public class UserProfile {
 	
 	// default constructor
 	public UserProfile () {}
+
+	/*
+	 * Masks an SSN for display, keeping only the last four digits (***-**-1234).
+	 */
+	public static String maskSsn(String ssn) {
+		
+		if (ssn == null || ssn.isEmpty())
+			return ssn;
+		
+		String digits = ssn.replaceAll("\\D", "");
+		
+		if (digits.length() < 4)
+			return "***-**-****";
+		
+		return "***-**-" + digits.substring(digits.length() - 4);
+	}
+	
+	/*
+	 * SSN is accepted in full on input but only ever serialised masked.
+	 */
+	static class MaskedSsnSerializer extends JsonSerializer<String> {
+		
+		@Override
+		public void serialize(String value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+			gen.writeString(maskSsn(value));
+		}
+	}
 		
 	/**
 	 * @return the id
@@ -404,7 +437,7 @@ public class UserProfile {
 	    userProfile += "\nFrist Name:\t\t" 		+ this.getFirstName();
 	    userProfile += "\nLast Name:\t\t" 		+ this.getLastName();
 	    userProfile += "\nEmail Address:\t\t" 	+ this.getEmailAddress();
-	    userProfile += "\nSSN:\t\t\t" 			+ this.getSsn();
+	    userProfile += "\nSSN:\t\t\t" 			+ maskSsn(this.getSsn());
 	    userProfile += "\nDOB:\t\t\t" 			+ this.getDob();
 	    userProfile += "\nGender:\t\t\t" 		+ this.getGender();
 	    userProfile += "\nHome Phone:\t\t" 		+ this.getHomePhone();

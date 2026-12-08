@@ -64,6 +64,9 @@ public class WebCreditController extends WebCommonController {
 		
 		Users user = userService.findByUsername(principal.getName());
 		
+		// The form only displays a masked SSN, so take the full value from the stored profile
+		app.setSsn(user.getUserProfile().getSsn());
+		
 		ccService.submitCreditApplication(user, app);
 		
 		return Constants.DIR_REDIRECT + Constants.URI_CREDIT + Constants.URI_CREDIT_APP_STATUS;
