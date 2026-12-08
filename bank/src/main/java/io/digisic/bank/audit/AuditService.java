@@ -15,6 +15,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionSynchronizationAdapter;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -31,7 +33,8 @@ import com.google.common.hash.Hashing;
  *
  * SUCCESS events join the caller's transaction, so they commit only if the
  * audited change commits. FAILURE events are written in their own transaction
- * so they survive the rollback of the failed operation.
+ * so they survive the rollback of the failed operation. The AUDIT log line for
+ * a SUCCESS event is written only once the caller's transaction completes.
  */
 @Service
 public class AuditService {
@@ -67,8 +70,8 @@ public class AuditService {
 		HttpServletRequest request = currentRequest();
 
 		AuditEvent event = new AuditEvent(Instant.now(),
-				limit(actor == null || actor.isEmpty() ? SYSTEM_ACTOR : actor, 100), type, outcome,
-				limit(target, 100), amount, request == null ? null : limit(request.getRemoteAddr(), 64),
+				limit(actor == null || actor.isEmpty() ? SYSTEM_ACTOR : actor, 255), type, outcome,
+				limit(target, 255), amount, request == null ? null : limit(request.getRemoteAddr(), 64),
 				sessionRef(request), correlationId(request), limit(details, 255));
 
 		try {
@@ -76,7 +79,21 @@ public class AuditService {
 			event = outcome == AuditOutcome.FAILURE
 					? independentTransaction.execute(status -> auditTrailRepository.save(pending))
 					: auditTrailRepository.save(event);
-			AUDIT.info(format(event));
+			String line = format(event);
+			if (outcome == AuditOutcome.SUCCESS && TransactionSynchronizationManager.isSynchronizationActive()) {
+				TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+					@Override
+					public void afterCompletion(int status) {
+						if (status == STATUS_COMMITTED) {
+							AUDIT.info(line);
+						} else {
+							AUDIT.error(line + " persisted=false error=TransactionRolledBack");
+						}
+					}
+				});
+			} else {
+				AUDIT.info(line);
+			}
 		} catch (RuntimeException e) {
 			// Never lose the record: the structured log line is the fallback trail.
 			AUDIT.error(format(event) + " persisted=false error=" + e.getClass().getSimpleName());
@@ -150,8 +167,8 @@ public class AuditService {
 		if (value == null) {
 			return;
 		}
-		// Quote and neutralise CR/LF and quotes so values cannot forge extra log entries or keys.
-		String safe = value.toString().replaceAll("[\\r\\n\\t]", "_").replace("\"", "'");
+		// Quote and neutralise control characters and quotes so values cannot forge log entries or keys.
+		String safe = value.toString().replaceAll("\\p{Cntrl}", "_").replace("\"", "'");
 		line.append(key).append("=\"").append(safe).append("\" ");
 	}
 }

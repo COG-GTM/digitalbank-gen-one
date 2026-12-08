@@ -35,7 +35,7 @@ public class AuditEvent {
 	@Column(name = "event_time", nullable = false, updatable = false)
 	private Instant eventTime;
 
-	@Column(nullable = false, updatable = false, length = 100)
+	@Column(nullable = false, updatable = false, length = 255)
 	private String actor;
 
 	@Enumerated(EnumType.STRING)
@@ -46,7 +46,7 @@ public class AuditEvent {
 	@Column(nullable = false, updatable = false, length = 10)
 	private AuditOutcome outcome;
 
-	@Column(updatable = false, length = 100)
+	@Column(updatable = false, length = 255)
 	private String target;
 
 	@Column(updatable = false, precision = 19, scale = 2)
