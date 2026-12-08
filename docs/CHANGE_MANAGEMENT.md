@@ -88,6 +88,16 @@ of `.github/workflows/ci.yml`. Two layers stop a PR from weakening the gate it i
    branch-protection call above already pins `build-and-test` to the GitHub Actions app, so no
    other integration can post a passing status for it.
 
+### Rollout order
+
+The commits that introduce these controls predate the signed-commit rule. Enable the settings in
+this order so the rollout PR itself can merge:
+
+1. Create the owner teams, then apply the branch protection above **without**
+   `required_signatures`, and merge the control rollout PR.
+2. Only then enable "Require signed commits" (the `required_signatures` call). From that point every
+   new PR commit must be signed.
+
 ## 3. Commit identity
 
 - Commits must be authored with a named Kestrel identity (no blank authors, no host-based
