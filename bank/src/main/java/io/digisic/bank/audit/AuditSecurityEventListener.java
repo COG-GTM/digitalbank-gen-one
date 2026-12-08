@@ -7,6 +7,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.security.authentication.RememberMeAuthenticationToken;
 import org.springframework.security.authentication.event.AbstractAuthenticationFailureEvent;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
+import org.springframework.security.authentication.event.InteractiveAuthenticationSuccessEvent;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.stereotype.Component;
@@ -25,9 +26,26 @@ public class AuditSecurityEventListener implements LogoutHandler {
 	@Autowired
 	private AuditService auditService;
 
+	/*
+	 * API token requests have no later admission step, so the provider event is final.
+	 */
 	@EventListener
 	public void onAuthenticationSuccess(AuthenticationSuccessEvent event) {
-		Authentication auth = event.getAuthentication();
+		if ("API".equals(channel())) {
+			recordLoginSuccess(event.getAuthentication());
+		}
+	}
+
+	/*
+	 * Web logins are recorded only after the session-limit check and session id
+	 * rotation, so rejected logins are not reported as successful.
+	 */
+	@EventListener
+	public void onInteractiveAuthenticationSuccess(InteractiveAuthenticationSuccessEvent event) {
+		recordLoginSuccess(event.getAuthentication());
+	}
+
+	private void recordLoginSuccess(Authentication auth) {
 		String method = auth instanceof RememberMeAuthenticationToken ? "REMEMBER_ME" : "PASSWORD";
 		auditService.record(AuditEventType.LOGIN_SUCCESS, AuditOutcome.SUCCESS, auth.getName(), auth.getName(),
 				null, "channel=" + channel() + " method=" + method);
