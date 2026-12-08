@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import javax.servlet.RequestDispatcher;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -141,6 +143,18 @@ class UpgradedApplicationFlowsTest {
 				.andExpect(jsonPath("$.emailAddress").value(SampleDataService.SMPL_MALE_EMAIL));
 		mvc.perform(get("/api/v1/user/profile").header("Authorization", "Bearer " + token + "x"))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@WithUserDetails("jsmith@demo.io")
+	void defaultErrorResponsesKeepTheMessage() throws Exception {
+		mvc.perform(get("/error")
+					.accept(MediaType.APPLICATION_JSON)
+					.requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 400)
+					.requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/bank/api/v1/atm/search")
+					.requestAttr(RequestDispatcher.ERROR_MESSAGE, "Invalid zip code"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Invalid zip code"));
 	}
 
 	@Test
