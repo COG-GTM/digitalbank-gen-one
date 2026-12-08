@@ -101,7 +101,8 @@ this order so the rollout PR itself can merge:
    call). From that point every new PR commit must be signed.
 3. Then add the organisation ruleset that requires `.github/workflows/ci.yml` from `master` (see
    "Protecting the CI gate from pull-request edits"); it can only point at the workflow once it is
-   on `master`.
+   on `master`. PRs already open when it is enabled get the trusted run only on their next event:
+   push a commit or close and reopen them before merging.
 
 ## 3. Commit identity
 
