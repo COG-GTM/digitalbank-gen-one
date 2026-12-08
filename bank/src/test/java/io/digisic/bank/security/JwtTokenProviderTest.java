@@ -40,8 +40,8 @@ class JwtTokenProviderTest {
 					.registerSingleton("userSecurityService", Mockito.mock(UserSecurityService.class)))
 			.withUserConfiguration(JwtTokenProvider.class);
 
-	// Blank property overrides any DIGITALBANK_JWT_SECRET inherited from the build environment
-	private final ApplicationContextRunner noConfiguredSecret = runner.withPropertyValues(Constants.API_JWT_SECRET + "=");
+	// io.digisic.bank.jwt.secret absent; blank DIGITALBANK_JWT_SECRET shadows any value inherited from the build environment
+	private final ApplicationContextRunner noConfiguredSecret = runner.withPropertyValues("DIGITALBANK_JWT_SECRET=");
 
 	private ListAppender<ILoggingEvent> logs;
 
