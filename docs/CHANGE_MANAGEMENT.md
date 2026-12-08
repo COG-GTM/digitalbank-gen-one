@@ -72,9 +72,20 @@ gh api -X POST repos/<owner>/<repo>/branches/master/protection/required_signatur
 gh api -X PATCH repos/<owner>/<repo> -F allow_squash_merge=true -F allow_rebase_merge=false -F allow_merge_commit=false
 ```
 
-> A pull request can edit `.github/workflows/ci.yml` itself. `/.github/` is co-owned by
-> `kestrel-security`, so such edits need security code-owner approval; admins may additionally
-> pin the gate with an organisation ruleset ("Require workflows to pass before merging").
+### Protecting the CI gate from pull-request edits
+
+A required status check is matched by job name, and `pull_request` workflows run the PR's own copy
+of `.github/workflows/ci.yml`. Two layers stop a PR from weakening the gate it is judged by:
+
+1. **In this repository:** `.github/workflows/` and `.github/CODEOWNERS` are owned by
+   `@COG-GTM/kestrel-security` only, so with "Require review from Code Owners" on, any change to
+   the gate needs a Security approval.
+2. **Admin action:** add an organisation ruleset targeting this repository's `master` with
+   "Require workflows to pass before merging", pointing at `.github/workflows/ci.yml` pinned to
+   `master` (or a protected ref). GitHub then runs the trusted copy, not the PR's copy. In the
+   branch-protection call above, also pin the check to the GitHub Actions app
+   (`"checks": [{"context": "build-and-test", "app_id": 15368}]` instead of `contexts`) so no other
+   integration can post a passing `build-and-test` status.
 
 ## 3. Commit identity
 

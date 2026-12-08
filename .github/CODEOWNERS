@@ -19,4 +19,8 @@
 /pom.xml                            @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
 /bank/pom.xml                       @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
 /.github/                           @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+# CI gate definition and this ownership file: Security only, so a PR cannot weaken its own gate
+# without Security approval.
+/.github/workflows/                 @COG-GTM/kestrel-security
+/.github/CODEOWNERS                 @COG-GTM/kestrel-security
 /docs/CHANGE_MANAGEMENT.md          @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
