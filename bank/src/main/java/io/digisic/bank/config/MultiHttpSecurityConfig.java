@@ -178,7 +178,7 @@ public class MultiHttpSecurityConfig {
 					.and()
 				.sessionManagement()
 					.sessionCreationPolicy(SessionCreationPolicy.ALWAYS)
-					.maximumSessions(iMaxSessions).maxSessionsPreventsLogin(true);
+					.maximumSessions(iMaxSessions).maxSessionsPreventsLogin(false);
 		
 			// Clickjacking protection; SAMEORIGIN still lets the H2 console render its own frames
 			http.headers().frameOptions().sameOrigin();

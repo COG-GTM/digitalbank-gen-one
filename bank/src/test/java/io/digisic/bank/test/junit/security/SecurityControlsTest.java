@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -199,12 +200,16 @@ public class SecurityControlsTest {
 
 	@Test
 	public void concurrentSessionsPerUserAreLimited() throws Exception {
-		// application.properties: io.digisic.max.sessions=3 (admin@demo.io is not used by other tests)
+		// application.properties: io.digisic.max.sessions=3 (admin@demo.io is not used by other tests).
+		// A new sign-in expires the oldest session rather than locking the owner out.
+		MockHttpSession oldest = (MockHttpSession) mvc.perform(formLogin("/login").user("admin@demo.io").password(SEED_PASSWORD))
+			.andExpect(redirectedUrl("/home"))
+			.andReturn().getRequest().getSession();
 		for (int i = 0; i < 3; i++) {
 			mvc.perform(formLogin("/login").user("admin@demo.io").password(SEED_PASSWORD))
 				.andExpect(redirectedUrl("/home"));
 		}
-		mvc.perform(formLogin("/login").user("admin@demo.io").password(SEED_PASSWORD))
-			.andExpect(redirectedUrl("/login?error"));
+		String body = mvc.perform(get("/home").session(oldest)).andReturn().getResponse().getContentAsString();
+		assertTrue(body.contains("expired"), "oldest of 4 sessions is expired by the 3-session limit");
 	}
 }
