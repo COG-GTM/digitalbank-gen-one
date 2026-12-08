@@ -12,12 +12,12 @@ import org.springframework.security.authentication.event.AuthenticationSuccessEv
 import org.springframework.security.authentication.event.InteractiveAuthenticationSuccessEvent;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.session.SessionAuthenticationException;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -30,8 +30,14 @@ import io.digisic.bank.util.Constants;
 @Component
 public class AuditSecurityEventListener implements LogoutHandler, AuthenticationFailureHandler {
 
+	private static final String ADMITTED_USER = AuditSecurityEventListener.class.getName() + ".ADMITTED_USER";
+
 	private final AuthenticationFailureHandler loginFailureRedirect =
 			new SimpleUrlAuthenticationFailureHandler(Constants.URI_LOGIN_ERR);
+
+	// Spring's default for session-management rejections (401): redirecting a
+	// remember-me login to the login page would replay the cookie in a loop.
+	private final AuthenticationFailureHandler sessionFailure = new SimpleUrlAuthenticationFailureHandler();
 
 	@Autowired
 	private AuditService auditService;
@@ -53,6 +59,11 @@ public class AuditSecurityEventListener implements LogoutHandler, Authentication
 	@EventListener
 	public void onInteractiveAuthenticationSuccess(InteractiveAuthenticationSuccessEvent event) {
 		recordLoginSuccess(event.getAuthentication());
+		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+		if (attributes != null) {
+			// The security context is cleared before a session-limit rejection reaches the failure handler.
+			attributes.setAttribute(ADMITTED_USER, event.getAuthentication().getName(), RequestAttributes.SCOPE_REQUEST);
+		}
 	}
 
 	private void recordLoginSuccess(Authentication auth) {
@@ -76,16 +87,14 @@ public class AuditSecurityEventListener implements LogoutHandler, Authentication
 	@Override
 	public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
 			AuthenticationException exception) throws IOException, ServletException {
+		String formUsername = request.getParameter("username");
 		if (exception instanceof SessionAuthenticationException) {
-			String username = request.getParameter("username");
-			Authentication current = SecurityContextHolder.getContext().getAuthentication();
-			if (username == null && current != null) {
-				username = current.getName();
-			}
+			String username = formUsername != null ? formUsername : (String) request.getAttribute(ADMITTED_USER);
 			auditService.record(AuditEventType.LOGIN_FAILURE, AuditOutcome.FAILURE, username, username, null,
 					"channel=WEB reason=SessionLimit");
 		}
-		loginFailureRedirect.onAuthenticationFailure(request, response, exception);
+		(formUsername != null ? loginFailureRedirect : sessionFailure).onAuthenticationFailure(request, response,
+				exception);
 	}
 
 	@Override
