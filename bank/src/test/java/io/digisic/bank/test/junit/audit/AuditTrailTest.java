@@ -95,9 +95,13 @@ public class AuditTrailTest {
 
 	private String customerPassword;
 	private String adminPassword;
+	private String customerPasswordHash;
+	private String adminPasswordHash;
 
 	@BeforeEach
 	void setUp() {
+		customerPasswordHash = userService.findByUsername(CUSTOMER).getPassword();
+		adminPasswordHash = userService.findByUsername(ADMIN).getPassword();
 		customerPassword = randomPassword();
 		adminPassword = randomPassword();
 		userService.changePassword(userService.findByUsername(CUSTOMER), customerPassword);
@@ -109,6 +113,14 @@ public class AuditTrailTest {
 	@AfterEach
 	void tearDown() {
 		((Logger) LoggerFactory.getLogger("AUDIT")).detachAppender(auditLog);
+		restorePassword(CUSTOMER, customerPasswordHash);
+		restorePassword(ADMIN, adminPasswordHash);
+	}
+
+	private void restorePassword(String username, String passwordHash) {
+		Users user = userService.findByUsername(username);
+		user.setPassword(passwordHash);
+		userService.save(user);
 	}
 
 	@Test
