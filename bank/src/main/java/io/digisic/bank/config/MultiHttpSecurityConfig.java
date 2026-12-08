@@ -3,6 +3,8 @@ package io.digisic.bank.config;
 import java.security.SecureRandom;
 import java.util.Base64;
 
+import javax.sql.DataSource;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +21,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import io.digisic.bank.security.JwtTokenFilterConfigurer;
@@ -113,6 +116,9 @@ public class MultiHttpSecurityConfig {
 		
 		private static final Logger LOG = LoggerFactory.getLogger(FormLoginWebSecurityConfigurerAdapter.class);
 		
+		@Autowired
+		private DataSource dataSource;
+		
 		@Value("${io.digisic.max.sessions:3}")
 		private String propMaxSessions;
 		
@@ -130,7 +136,7 @@ public class MultiHttpSecurityConfig {
 			if (configuredKey != null && !configuredKey.trim().isEmpty())
 				return configuredKey;
 			
-			LOG.warn("io.digisic.remember-me.key not set; using an ephemeral random key (remember-me cookies will not survive a restart)");
+			LOG.warn("io.digisic.remember-me.key not set; using a random key for this instance");
 			byte[] keyBytes = new byte[32];
 			new SecureRandom().nextBytes(keyBytes);
 			return Base64.getUrlEncoder().withoutPadding().encodeToString(keyBytes);
@@ -152,6 +158,10 @@ public class MultiHttpSecurityConfig {
         	// The H2 console's own forms cannot carry the Spring Security CSRF token; access is still ADMIN-only
         	http.csrf().ignoringAntMatchers(Constants.URI_H2_CONSOLE);
         	
+        	// Persistent remember-me tokens: revoked on logout, rotated on use, stolen-cookie replay detected
+        	JdbcTokenRepositoryImpl rememberMeTokens = new JdbcTokenRepositoryImpl();
+        	rememberMeTokens.setDataSource(dataSource);
+        	
         	http.cors().disable()
 				.authorizeRequests()
 					.antMatchers(PUBLIC).permitAll()
@@ -171,6 +181,8 @@ public class MultiHttpSecurityConfig {
 				.rememberMe()
 					.key(resolveRememberMeKey(propRememberMeKey))
 					.tokenValiditySeconds(propRememberMeValidity)
+					.tokenRepository(rememberMeTokens)
+					.useSecureCookie(true)
 					.and()
 				.sessionManagement()
 					.sessionCreationPolicy(SessionCreationPolicy.ALWAYS)

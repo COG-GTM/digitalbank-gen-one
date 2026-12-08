@@ -1,6 +1,7 @@
 package io.digisic.bank.test.junit.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,7 +15,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -25,13 +25,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.util.DigestUtils;
 
 import io.digisic.bank.service.AccountService;
-import io.digisic.bank.service.UserSecurityService;
 import io.digisic.bank.service.UserService;
 
 /**
@@ -44,7 +41,6 @@ public class SecurityControlsTest {
 
 	private static final String CUSTOMER = "jsmith@demo.io";
 	private static final String SEED_PASSWORD = "Demo123!";
-	private static final String LEGACY_STATIC_REMEMBER_ME_KEY = "remeber-me";
 
 	@Autowired
 	private MockMvc mvc;
@@ -54,9 +50,6 @@ public class SecurityControlsTest {
 
 	@Autowired
 	private AccountService accountService;
-
-	@Autowired
-	private UserSecurityService userSecurityService;
 
 	// ---- KB-IV-02 CSRF ----
 
@@ -189,25 +182,38 @@ public class SecurityControlsTest {
 	// ---- KB-IA-05 remember-me and concurrent sessions ----
 
 	@Test
-	public void rememberMeCookieIsNotSignedWithStaticKey() throws Exception {
+	public void rememberMeCookieIsARandomSecureToken() throws Exception {
 		String username = "nsmith@demo.io";
-		MvcResult result = mvc.perform(post("/login").with(csrf())
+		Cookie cookie = mvc.perform(post("/login").with(csrf())
 				.param("username", username).param("password", SEED_PASSWORD).param("remember-me", "on"))
 			.andExpect(redirectedUrl("/home"))
-			.andReturn();
-
-		Cookie cookie = result.getResponse().getCookie("remember-me");
+			.andReturn().getResponse().getCookie("remember-me");
 		assertNotNull(cookie, "remember-me cookie issued");
+		assertTrue(cookie.getSecure(), "remember-me cookie is never sent over plaintext HTTP");
 
+		// series:token, both random; no username/expiry/signature that a static key could forge
 		String[] parts = new String(Base64.getDecoder().decode(cookie.getValue()), StandardCharsets.UTF_8).split(":");
-		assertEquals(3, parts.length);
-		assertEquals(username, URLDecoder.decode(parts[0], "UTF-8"));
+		assertEquals(2, parts.length);
+		assertFalse(String.join(":", parts).contains(username));
+	}
 
-		UserDetails details = userSecurityService.loadUserByUsername(username);
-		String forgedSignature = DigestUtils.md5DigestAsHex(
-				(username + ":" + URLDecoder.decode(parts[1], "UTF-8") + ":" + details.getPassword() + ":" + LEGACY_STATIC_REMEMBER_ME_KEY)
-				.getBytes(StandardCharsets.UTF_8));
-		assertNotEquals(forgedSignature, URLDecoder.decode(parts[2], "UTF-8"), "cookie must not be forgeable with the old static key");
+	@Test
+	public void rememberMeTokenIsRevokedOnLogout() throws Exception {
+		Cookie issued = mvc.perform(post("/login").with(csrf())
+				.param("username", "nsmith@demo.io").param("password", SEED_PASSWORD).param("remember-me", "on"))
+			.andReturn().getResponse().getCookie("remember-me");
+
+		// Cookie alone signs the customer back in (and rotates the token)
+		MvcResult autoLogin = mvc.perform(get("/home").cookie(issued)).andExpect(status().isOk()).andReturn();
+		Cookie rotated = autoLogin.getResponse().getCookie("remember-me");
+		assertNotNull(rotated, "token rotated on use");
+
+		mvc.perform(post("/logout").with(csrf()).session((MockHttpSession) autoLogin.getRequest().getSession()).cookie(rotated))
+			.andExpect(redirectedUrl("/login?logout"));
+
+		mvc.perform(get("/home").cookie(rotated))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrlPattern("**/login"));
 	}
 
 	@Test
