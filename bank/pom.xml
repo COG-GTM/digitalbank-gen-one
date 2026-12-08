@@ -25,19 +25,6 @@
 		<dependency-check.version>12.2.2</dependency-check.version>
 		<!-- CVSS score (0-10) at or above which dependency-check fails the build; 11 = report only -->
 		<failBuildOnCVSS>11</failBuildOnCVSS>
-		<!-- Latest OSS patch releases of components managed by Spring Boot 2.7.18 (KB-VM-01) -->
-		<spring-framework.version>5.3.39</spring-framework.version>
-		<spring-security.version>5.8.16</spring-security.version>
-		<tomcat.version>9.0.124</tomcat.version>
-		<thymeleaf.version>3.1.7.RELEASE</thymeleaf.version>
-		<jackson-bom.version>2.18.12</jackson-bom.version>
-		<logback.version>1.2.13</logback.version>
-		<snakeyaml.version>1.33</snakeyaml.version>
-		<netty.version>4.1.141.Final</netty.version>
-		<postgresql.version>42.7.15</postgresql.version>
-		<mysql.version>8.4.0</mysql.version>
-		<mssql-jdbc.version>12.8.2.jre11</mssql-jdbc.version>
-		<commons-lang3.version>3.18.0</commons-lang3.version>
 		<serenity.version>2.0.69</serenity.version>
 		<serenity.maven.version>2.0.69</serenity.maven.version>
 		<serenity.spring.version>2.0.69</serenity.spring.version>
