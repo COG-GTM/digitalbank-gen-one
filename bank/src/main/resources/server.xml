@@ -87,9 +87,9 @@
     
     <Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
                maxThreads="150" SSLEnabled="true"
-               keystoreFile="${catalina.base}/conf/digisic.p12"
+               keystoreFile="${DIGITALBANK_KEYSTORE_FILE}"
                keyAlias="digitalbank"
-               keystorePass="digisic" >
+               keystorePass="${DIGITALBANK_KEYSTORE_PASSWORD}" >
 <!--         <SSLHostConfig> -->
 <!--             <Certificate certificateKeystoreFile="conf/localhost-rsa.jks" -->
 <!--                          type="RSA" /> -->

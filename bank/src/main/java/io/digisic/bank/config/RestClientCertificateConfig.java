@@ -7,6 +7,9 @@ import org.apache.http.conn.ssl.NoopHostnameVerifier;
 import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.ssl.SSLContextBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,17 +20,37 @@ import org.springframework.web.client.RestTemplate;
 @Configuration
 public class RestClientCertificateConfig {
 	
-	private static String DIGITAL_CREDIT_KEYSTORE="classpath:keystore/digisic.p12";
-	private static String DIGITAL_CREDIT_KEYSTORE_PASS="digisic";
+	private static final Logger LOG = LoggerFactory.getLogger(RestClientCertificateConfig.class);
+	
+	public static final String KEYSTORE_PASSWORD_ENV = "DIGITALBANK_KEYSTORE_PASSWORD";
+	
+	@Value("${server.ssl.key-store:classpath:keystore/digisic.p12}")
+	private String keystore;
+	
+	// No default: the keystore password must come from the environment (Kestrel Bank KB-DP-02)
+	@Value("${" + KEYSTORE_PASSWORD_ENV + ":}")
+	private String keystorePassword;
+	
+	@Value("${server.ssl.enabled:false}")
+	private boolean sslEnabled;
 	
 	@Bean
     public RestTemplate restTemplate(RestTemplateBuilder builder) throws Exception {
 
+		if (keystorePassword.isEmpty()) {
+			if (sslEnabled) {
+				throw new IllegalStateException(KEYSTORE_PASSWORD_ENV + " is not set. HTTPS (server.ssl.enabled=true) requires the keystore "
+						+ "password from the environment; no default is shipped. For local development run with the 'local' profile.");
+			}
+			LOG.warn(KEYSTORE_PASSWORD_ENV + " is not set; Digital Credit client-certificate (mutual TLS) calls are disabled.");
+			return builder.build();
+		}
+		
+		char[] password = keystorePassword.toCharArray();
         SSLContext sslContext = SSLContextBuilder
                 .create()
-                .loadKeyMaterial(ResourceUtils.getFile(DIGITAL_CREDIT_KEYSTORE), DIGITAL_CREDIT_KEYSTORE_PASS.toCharArray(), DIGITAL_CREDIT_KEYSTORE_PASS.toCharArray())
-                .loadTrustMaterial(ResourceUtils.getFile(DIGITAL_CREDIT_KEYSTORE), DIGITAL_CREDIT_KEYSTORE_PASS.toCharArray())
-                
+                .loadKeyMaterial(ResourceUtils.getFile(keystore), password, password)
+                .loadTrustMaterial(ResourceUtils.getFile(keystore), password)
                 .build();
         
         SSLConnectionSocketFactory csf = new SSLConnectionSocketFactory(sslContext, NoopHostnameVerifier.INSTANCE);

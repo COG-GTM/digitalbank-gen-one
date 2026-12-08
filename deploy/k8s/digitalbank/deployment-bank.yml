@@ -70,11 +70,27 @@ spec:
               value: "creditservices.io"   
             - name: IO_DIGISIC_BANK_VISA_PORT
               value: "" 
+            # Secrets (create digitalbank-secrets first, see deploy-digibank.sh)
+            - name: DIGITALBANK_KEYSTORE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: digitalbank-secrets
+                  key: keystore-password
+            - name: DIGITALBANK_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: digitalbank-secrets
+                  key: jwt-secret
+                  optional: true
             # Open Banking API Service
             - name: IO_DIGISIC_BANK_OBP_ENABLED
               value: "true"  
             - name: IO_DIGISIC_BANK_OBP_CONSUMER_KEY
-              value: "vwfpvwfr1kngt0up2jelebzmvxrhst4vhxvw1jm3"  
+              valueFrom:
+                secretKeyRef:
+                  name: digitalbank-secrets
+                  key: obp-consumer-key
+                  optional: true
             - name: IO_DIGISIC_BANK_OBP_VERSION
               value: "v4.0.0"  
             - name: IO_DIGISIC_BANK_OBP_PROTOCOL
