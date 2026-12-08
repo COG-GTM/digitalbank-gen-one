@@ -36,6 +36,12 @@ public class RestClientCertificateConfig {
 	@Value("${server.ssl.enabled:false}")
 	private boolean sslEnabled;
 	
+	@Value("${io.digisic.credit.enabled:false}")
+	private boolean creditEnabled;
+	
+	@Value("${io.digisic.credit.protocol:http}")
+	private String creditProtocol;
+	
 	// Embedded server only: a WAR in an external Tomcat gets its HTTPS keystore from server.xml
 	@Bean
 	public WebServerFactoryCustomizer<ConfigurableServletWebServerFactory> requireKeystorePassword() {
@@ -51,6 +57,11 @@ public class RestClientCertificateConfig {
     public RestTemplate restTemplate(RestTemplateBuilder builder) throws Exception {
 
 		if (keystorePassword.isEmpty()) {
+			// Fail closed: never fall back to the JVM trust store for Digital Credit over HTTPS
+			if (creditEnabled && "https".equalsIgnoreCase(creditProtocol)) {
+				throw new IllegalStateException(KEYSTORE_PASSWORD_ENV + " is not set. Digital Credit over HTTPS needs the keystore "
+						+ "for its client certificate and trust store; no default is shipped.");
+			}
 			LOG.warn(KEYSTORE_PASSWORD_ENV + " is not set; Digital Credit client-certificate (mutual TLS) calls are disabled.");
 			return builder.build();
 		}

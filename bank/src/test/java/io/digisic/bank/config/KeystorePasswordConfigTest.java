@@ -72,6 +72,15 @@ class KeystorePasswordConfigTest {
 	}
 
 	@Test
+	void digitalCreditOverHttpsWithoutKeystorePasswordFailsClosed() {
+		noPassword.withPropertyValues("io.digisic.credit.enabled=true", "io.digisic.credit.protocol=https").run(ctx -> {
+			assertThat(ctx).hasFailed();
+			assertThat(ctx.getStartupFailure()).hasRootCauseInstanceOf(IllegalStateException.class);
+			assertThat(ctx.getStartupFailure()).hasStackTraceContaining(RestClientCertificateConfig.KEYSTORE_PASSWORD_ENV);
+		});
+	}
+
+	@Test
 	void missingKeystorePasswordOnlyDisablesDigitalCreditMutualTls() {
 		// e.g. a WAR in an external Tomcat whose own server.xml terminates HTTPS
 		noPassword.withPropertyValues("server.ssl.enabled=true").run(ctx -> {
