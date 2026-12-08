@@ -16,6 +16,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.digisic.bank.audit.AuditEventType;
@@ -68,8 +69,10 @@ public class UserService {
 	
 	
 	/*
-	 * Rest API Authentication service
+	 * Rest API Authentication service. Runs outside a transaction so a failed
+	 * login's audit write does not need a second pooled connection.
 	 */
+	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	public String authenticateUser (String username, String password) {
 		
 		try {
