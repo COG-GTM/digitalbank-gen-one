@@ -211,5 +211,6 @@ public class AccountConcurrencyControlTest {
 		});
 
 		assertEquals(0, before.subtract(BigDecimal.ONE).compareTo(balance(jointChecking)));
+		assertEquals("Kestrel Bank joint checking", accountService.getAccountById(jointChecking.getId()).getName());
 	}
 }
