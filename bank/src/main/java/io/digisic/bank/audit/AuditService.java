@@ -112,9 +112,11 @@ public class AuditService {
 				public void afterCompletion(int status) {
 					if (status == STATUS_COMMITTED) {
 						AUDIT.info(line);
-					} else {
+					} else if (status == STATUS_ROLLED_BACK) {
 						AUDIT.error(line + " persisted=false error=TransactionRolledBack");
 						persistAfterTransaction(rolledBack(saved));
+					} else {
+						AUDIT.error(line + " persisted=unknown error=TransactionOutcomeUnknown");
 					}
 				}
 			});
@@ -158,7 +160,10 @@ public class AuditService {
 	@PreDestroy
 	void flushPendingWrites() throws InterruptedException {
 		asyncWriter.shutdown();
-		asyncWriter.awaitTermination(5, TimeUnit.SECONDS);
+		if (!asyncWriter.awaitTermination(5, TimeUnit.SECONDS)) {
+			// Still-queued events are written (or logged as unpersisted) on this thread.
+			asyncWriter.shutdownNow().forEach(Runnable::run);
+		}
 	}
 
 	private static String currentActor() {
