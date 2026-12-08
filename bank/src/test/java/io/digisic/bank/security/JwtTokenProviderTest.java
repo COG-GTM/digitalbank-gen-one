@@ -40,6 +40,9 @@ class JwtTokenProviderTest {
 					.registerSingleton("userSecurityService", Mockito.mock(UserSecurityService.class)))
 			.withUserConfiguration(JwtTokenProvider.class);
 
+	// Blank property overrides any DIGITALBANK_JWT_SECRET inherited from the build environment
+	private final ApplicationContextRunner noConfiguredSecret = runner.withPropertyValues(Constants.API_JWT_SECRET + "=");
+
 	private ListAppender<ILoggingEvent> logs;
 
 	@BeforeEach
@@ -96,7 +99,7 @@ class JwtTokenProviderTest {
 	@Test
 	void tokenForgedWithLegacyHardCodedKeyIsRejectedWithGeneratedKey() throws Exception {
 		String forged = LegacyJwtKey.forgeToken(USER, "ROLE_ADMIN", "ROLE_API");
-		runner.run(ctx -> {
+		noConfiguredSecret.run(ctx -> {
 			JwtTokenProvider provider = ctx.getBean(JwtTokenProvider.class);
 			assertThrows(RestInvalidArguementException.class, () -> provider.validateToken(forged));
 		});
@@ -115,7 +118,7 @@ class JwtTokenProviderTest {
 
 	@Test
 	void shortKeyFailsStartup() {
-		runner.withPropertyValues(Constants.API_JWT_SECRET + "=" + "k".repeat(JwtTokenProvider.MIN_KEY_BYTES - 1)).run(ctx -> {
+		runner.withPropertyValues(Constants.API_JWT_SECRET + "=" + String.join("", Collections.nCopies(JwtTokenProvider.MIN_KEY_BYTES - 1, "k"))).run(ctx -> {
 			assertThat(ctx).hasFailed();
 			assertThat(ctx.getStartupFailure()).hasRootCauseInstanceOf(IllegalStateException.class);
 			assertThat(ctx.getStartupFailure()).hasStackTraceContaining("at least 256 bits");
@@ -134,8 +137,8 @@ class JwtTokenProviderTest {
 	@Test
 	void missingKeyGeneratesRandom256BitKeyAndWarnsWithoutLoggingIt() {
 		byte[][] keys = new byte[2][];
-		runner.run(ctx -> keys[0] = (byte[]) ReflectionTestUtils.getField(ctx.getBean(JwtTokenProvider.class), "signingKey"));
-		runner.run(ctx -> {
+		noConfiguredSecret.run(ctx -> keys[0] = (byte[]) ReflectionTestUtils.getField(ctx.getBean(JwtTokenProvider.class), "signingKey"));
+		noConfiguredSecret.run(ctx -> {
 			JwtTokenProvider provider = ctx.getBean(JwtTokenProvider.class);
 			keys[1] = (byte[]) ReflectionTestUtils.getField(provider, "signingKey");
 			String token = provider.createToken(USER, apiRole());

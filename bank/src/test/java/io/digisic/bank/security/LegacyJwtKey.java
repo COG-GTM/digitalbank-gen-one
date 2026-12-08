@@ -9,6 +9,8 @@ import java.util.Date;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.util.StreamUtils;
+
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 
@@ -25,7 +27,7 @@ final class LegacyJwtKey {
 
 	static byte[] fromGitHistory() throws Exception {
 		Process git = new ProcessBuilder("git", "show", LEGACY_COMMIT_FILE).start();
-		String source = new String(git.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+		String source = StreamUtils.copyToString(git.getInputStream(), StandardCharsets.UTF_8);
 		git.waitFor();
 		Matcher m = Pattern.compile("API_SECRET\\s*=\\s*\"([^\"]+)\"").matcher(source);
 		assumeTrue(m.find(), "git history containing " + LEGACY_COMMIT_FILE + " is required (run from a full clone)");
