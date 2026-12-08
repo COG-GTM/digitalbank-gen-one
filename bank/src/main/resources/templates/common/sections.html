@@ -28,9 +28,8 @@
 <body>
 
 <div th:fragment="footer-scripts">
-    <script th:src="@{/js/vendor/jquery-2.1.4.min.js}"></script>
-    <script th:src="@{/js/vendor/jquery-1.12.4.js}"></script>
-    <script th:src="@{/js/vendor/jquery-ui.js}"></script>
+    <script th:src="@{/js/vendor/jquery-3.7.1.min.js}"></script>
+    <script th:src="@{/js/vendor/jquery-ui-1.13.3.min.js}"></script>
     <script th:src="@{/js/popper.min.js}"></script>
     <script th:src="@{/js/plugins.js}"></script>
     <script th:src="@{/js/main.js}"></script>
@@ -46,7 +45,11 @@
         ( function ( $ ) {
             "use strict";
 
-            jQuery( '#vmap' ).vectorMap( {
+            if ( !$( '#vmap' ).length ) {
+                return;
+            }
+
+            $( '#vmap' ).vectorMap( {
                 map: 'world_en',
                 backgroundColor: null,
                 color: '#ffffff',

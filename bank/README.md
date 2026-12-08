@@ -9,14 +9,15 @@ Digital Bank is a sample application that was developed for exploratory purposes
 ## Prerequisites
 
 * Install [Java SDK](https://openjdk.java.net/)
-  * [Java SDK 8](https://www.oracle.com/technetwork/java/javase/downloads/jdk8-downloads-2133151.html) - Required only for JUnit tests using CodeSV mock services.
+  * Java SDK 11 or later is required (Spring Boot 2.7). CodeSV-based tests and their Java 8 requirement have been removed.
 * Install [Apache Maven](https://maven.apache.org/install.html)
 * Install [Eclipse IDE](https://www.eclipse.org/ide/), [Spring Tools Suite](https://spring.io/tools) or [IntelliJ](https://www.jetbrains.com/idea/)
 
 ## Executing Tests
 
-* JUnit Tests - Execute "mvn clean test"
-* Serenity BDD Acceptance Tests - Execute "mvn clean verify"
+* JUnit Tests - Execute "mvn clean verify" (JUnit and Spring Boot tests only; CodeSV-based `junit/search` tests are excluded)
+* Serenity BDD Acceptance Tests - Execute "mvn clean verify -Pacceptance" (starts the app and requires a local browser)
+* OWASP dependency-check report - Execute "mvn verify -Pdependency-check" (set `NVD_API_KEY`; fail threshold via `-DfailBuildOnCVSS=7`)
   * Serenity BDD tests use Cucumber Feature file definitions. 
     * UI Tests are executed using the Selenium Java framework.
     * API Test are executed using the Rest Assured Java framework.

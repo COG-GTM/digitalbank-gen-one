@@ -67,7 +67,9 @@ services:
       SPRING_DATASOURCE_PLATFORM: mssql
       SPRING_DATASOURCE_USERNAME: digitaluser
       SPRING_DATASOURCE_PASSWORD: Demo123!
-      SPRING_DATASOURCE_URL: jdbc:sqlserver://mssql:1433;databaseName=digitalcredit 
+      # LOCAL DEMO ONLY: the mssql container ships a self-signed certificate. Production must use a CA-issued
+      # certificate with trustServerCertificate=false (and hostNameInCertificate if needed).
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://mssql:1433;databaseName=digitalcredit;encrypt=true;trustServerCertificate=true
       SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.SQLServerDialect
 
     ports:
@@ -140,7 +142,9 @@ services:
       SPRING_DATASOURCE_PLATFORM: mssql
       SPRING_DATASOURCE_USERNAME: digitaluser
       SPRING_DATASOURCE_PASSWORD: Demo123!
-      SPRING_DATASOURCE_URL: jdbc:sqlserver://mssql:1433;databaseName=digitalbank 
+      # LOCAL DEMO ONLY: the mssql container ships a self-signed certificate. Production must use a CA-issued
+      # certificate with trustServerCertificate=false (and hostNameInCertificate if needed).
+      SPRING_DATASOURCE_URL: jdbc:sqlserver://mssql:1433;databaseName=digitalbank;encrypt=true;trustServerCertificate=true
       SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.SQLServerDialect
 
     ports:

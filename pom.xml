@@ -13,9 +13,24 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>2.1.7.RELEASE</version>
+		<version>2.7.18</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
+	<properties>
+		<!-- Latest OSS patch releases of components managed by Spring Boot 2.7.18, inherited by bank and credit (KB-VM-01) -->
+		<spring-framework.version>5.3.39</spring-framework.version>
+		<spring-security.version>5.8.16</spring-security.version>
+		<tomcat.version>9.0.124</tomcat.version>
+		<thymeleaf.version>3.1.7.RELEASE</thymeleaf.version>
+		<jackson-bom.version>2.18.12</jackson-bom.version>
+		<logback.version>1.2.13</logback.version>
+		<snakeyaml.version>1.33</snakeyaml.version>
+		<netty.version>4.1.141.Final</netty.version>
+		<postgresql.version>42.7.15</postgresql.version>
+		<mysql.version>8.4.0</mysql.version>
+		<mssql-jdbc.version>12.8.2.jre11</mssql-jdbc.version>
+		<commons-lang3.version>3.18.0</commons-lang3.version>
+	</properties>
 
 	<modules>
 		<module>bank</module>

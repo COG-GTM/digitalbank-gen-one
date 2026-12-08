@@ -1,5 +1,7 @@
 package io.digisic.credit.config;
 
+import java.nio.charset.StandardCharsets;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,9 +38,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter
 	    	Constants.URI_ROOT,
 	    	Constants.URI_H2_CONSOLE,
 	    	Constants.URI_SWAGGER_UI,
-	    	Constants.URI_SWAGGER_V2,
 	    	Constants.URI_SWAGGER_RES,
-	    	Constants.URI_SWAGGER_CONF
+	    	Constants.URI_OPENAPI_DOCS
 	};
 	
 	
@@ -54,9 +55,27 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter
        return super.authenticationManagerBean();
 	}
   
+	/*
+	 * BCrypt only uses the first 72 bytes of a password; reject longer ones
+	 * (CVE-2025-22228 has no OSS Spring Security 5.8 fix).
+	 */
 	@Bean
-	public BCryptPasswordEncoder encoder() {
-		return new BCryptPasswordEncoder();
+	public static BCryptPasswordEncoder encoder() {
+		return new BCryptPasswordEncoder() {
+			@Override
+			public String encode(CharSequence rawPassword) {
+				if (rawPassword != null && rawPassword.toString().getBytes(StandardCharsets.UTF_8).length > 72) {
+					throw new IllegalArgumentException("password cannot be more than 72 bytes");
+				}
+				return super.encode(rawPassword);
+			}
+
+			@Override
+			public boolean matches(CharSequence rawPassword, String encodedPassword) {
+				return (rawPassword == null || rawPassword.toString().getBytes(StandardCharsets.UTF_8).length <= 72)
+						&& super.matches(rawPassword, encodedPassword);
+			}
+		};
 	}
   
 	protected void configure(HttpSecurity http) throws Exception {

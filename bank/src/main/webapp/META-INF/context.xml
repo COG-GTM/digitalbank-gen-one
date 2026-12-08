@@ -28,8 +28,8 @@
 	and digital credit to run together within the same Tomcat container instance -->
 	<Parameter name="spring.jmx.default-domain" value="bank" />
 	<Parameter name="server.servlet.context-path" value="/bank" />
-    <Parameter name="spring.config.location" value="${catalina.base}/conf/digitalbank.properties" />
-    <Parameter name="logging.file" value="${catalina.base}/logs/digitalbank.log" />
+    <Parameter name="spring.config.location" value="classpath:/application.properties,optional:file:${catalina.base}/conf/digitalbank.properties" />
+    <Parameter name="logging.file.name" value="${catalina.base}/logs/digitalbank.log" />
 
     <!-- Uncomment this to disable session persistence across Tomcat restarts -->
     <!--
