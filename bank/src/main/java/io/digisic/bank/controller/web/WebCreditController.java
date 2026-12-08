@@ -64,8 +64,10 @@ public class WebCreditController extends WebCommonController {
 		
 		Users user = userService.findByUsername(principal.getName());
 		
-		// The form only displays a masked SSN, so take the full value from the stored profile
+		// The form only displays a masked SSN, so take the full value from the stored profile and
+		// bind the application to the signed-in customer so it cannot be redirected to another email
 		app.setSsn(user.getUserProfile().getSsn());
+		app.setEmailAddress(user.getUserProfile().getEmailAddress());
 		
 		ccService.submitCreditApplication(user, app);
 		
