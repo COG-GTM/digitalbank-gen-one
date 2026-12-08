@@ -19,6 +19,7 @@ import io.digisic.bank.model.CreditCardBillingDetail;
 import io.digisic.bank.model.CreditCardDetail;
 import io.digisic.bank.model.CreditCardReference;
 import io.digisic.bank.model.CreditCardTransaction;
+import io.digisic.bank.model.UserProfile;
 import io.digisic.bank.model.security.Users;
 import io.digisic.bank.service.CreditCardService;
 import io.digisic.bank.service.UserService;
@@ -64,10 +65,24 @@ public class WebCreditController extends WebCommonController {
 		
 		Users user = userService.findByUsername(principal.getName());
 		
-		// The form only displays a masked SSN, so take the full value from the stored profile and
-		// bind the application to the signed-in customer so it cannot be redirected to another email
-		app.setSsn(user.getUserProfile().getSsn());
-		app.setEmailAddress(user.getUserProfile().getEmailAddress());
+		// The form only displays a masked SSN, so personal details always come from the stored profile.
+		// This keeps the full SSN bound to the signed-in customer's own identity.
+		UserProfile profile = user.getUserProfile();
+		app.setTitle(profile.getTitle());
+		app.setFirstName(profile.getFirstName());
+		app.setLastName(profile.getLastName());
+		app.setGender(profile.getGender());
+		app.setSsn(profile.getSsn());
+		app.setDob(profile.getDob());
+		app.setHomePhone(profile.getHomePhone());
+		app.setWorkPhone(profile.getWorkPhone());
+		app.setMobilePhone(profile.getMobilePhone());
+		app.setAddress(profile.getAddress());
+		app.setLocality(profile.getLocality());
+		app.setRegion(profile.getRegion());
+		app.setCountry(profile.getCountry());
+		app.setPostalCode(profile.getPostalCode());
+		app.setEmailAddress(profile.getEmailAddress());
 		
 		ccService.submitCreditApplication(user, app);
 		

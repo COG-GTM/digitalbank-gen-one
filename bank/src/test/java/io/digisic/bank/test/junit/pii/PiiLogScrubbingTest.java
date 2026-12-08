@@ -137,11 +137,12 @@ public class PiiLogScrubbingTest {
 		assertThat(creditApp).contains(maskedSsn).doesNotContain(normalizedSsn).doesNotContain(ssnDigits);
 
 		// 6. Submitting the form (which only carries the masked SSN, and a tampered email) still sends the
-		//    customer's own full SSN and email to credit processing
+		//    customer's own full SSN, email and name to credit processing
 		doReturn(true).when(ccService).submitCreditApplication(any(), any());
 		mvc.perform(post("/credit/credit-app").session(session)
 				.param("ssn", maskedSsn)
 				.param("emailAddress", "someone.else@example.com")
+				.param("firstName", "Forged")
 				.param("employmentStatus", "Employed")
 				.param("annualIncome", "50000"))
 				.andExpect(status().is3xxRedirection());
@@ -149,6 +150,7 @@ public class PiiLogScrubbingTest {
 		verify(ccService).submitCreditApplication(any(), submitted.capture());
 		assertThat(submitted.getValue().getSsn()).isEqualTo(normalizedSsn);
 		assertThat(submitted.getValue().getEmailAddress()).isEqualTo(email);
+		assertThat(submitted.getValue().getFirstName()).isEqualTo("Kestrel");
 
 		// 7. Log scrubbing: debug logging was active, yet nothing sensitive was written
 		List<String> logLines = appender.list.stream()
