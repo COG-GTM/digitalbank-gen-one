@@ -200,6 +200,9 @@
 		        	    url : baseURL + acctId + "&newName=" + acctName,
 		        	    cache : false,
 		        	    timeout : 600000,
+		        	    beforeSend : function(xhr) {
+		        	    	xhr.setRequestHeader($("meta[name='_csrf_header']").attr("content"), $("meta[name='_csrf']").attr("content"));
+		        	    },
 		        	    success : function(data) {
 		        	   		
 		        	   		var success = '<div id="successUpdate" class="sufee-alert alert with-close alert-success alert-dismissible fade show">';

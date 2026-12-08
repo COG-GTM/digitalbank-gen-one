@@ -1,0 +1,194 @@
+package io.digisic.bank.test.junit.security;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+import javax.servlet.http.Cookie;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.util.DigestUtils;
+
+import io.digisic.bank.service.AccountService;
+import io.digisic.bank.service.UserSecurityService;
+import io.digisic.bank.service.UserService;
+
+/**
+ * Kestrel Bank RACM-02 (MBA-4035): KB-IV-02 CSRF, KB-AC-04 admin/diagnostic surfaces,
+ * KB-IA-05 remember-me and concurrent sessions.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+public class SecurityControlsTest {
+
+	private static final String CUSTOMER = "jsmith@demo.io";
+	private static final String SEED_PASSWORD = "Demo123!";
+	private static final String LEGACY_STATIC_REMEMBER_ME_KEY = "remeber-me";
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Autowired
+	private UserService userService;
+
+	@Autowired
+	private AccountService accountService;
+
+	@Autowired
+	private UserSecurityService userSecurityService;
+
+	// ---- KB-IV-02 CSRF ----
+
+	@Test
+	public void loginPostWithoutCsrfTokenIsForbidden() throws Exception {
+		mvc.perform(post("/login").param("username", CUSTOMER).param("password", SEED_PASSWORD))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	public void loginPostWithCsrfTokenSucceeds() throws Exception {
+		mvc.perform(formLogin("/login").user(CUSTOMER).password(SEED_PASSWORD))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/home"));
+	}
+
+	@Test
+	public void transferPostWithoutCsrfTokenIsForbidden() throws Exception {
+		Long acctId = accountService.getCheckingAccounts(userService.findByUsername(CUSTOMER)).get(0).getId();
+		mvc.perform(post("/account/xfer-between").with(user(CUSTOMER).roles("USER", "API"))
+				.param("fromAccount", acctId.toString()).param("toAccount", acctId.toString()).param("amount", "1.00"))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	public void transferPostWithCsrfTokenIsProcessed() throws Exception {
+		Long acctId = accountService.getCheckingAccounts(userService.findByUsername(CUSTOMER)).get(0).getId();
+		// Same from/to account: controller returns its validation error view, no money moves
+		mvc.perform(post("/account/xfer-between").with(user(CUSTOMER).roles("USER", "API")).with(csrf())
+				.param("fromAccount", acctId.toString()).param("toAccount", acctId.toString()).param("amount", "1.00"))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	public void passwordChangePostWithoutCsrfTokenIsForbidden() throws Exception {
+		mvc.perform(post("/user/password").with(user(CUSTOMER).roles("USER", "API"))
+				.param("currentPassword", SEED_PASSWORD).param("newPassword", "Attacker123!"))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	public void accountRenameAjaxWithoutCsrfHeaderIsForbidden() throws Exception {
+		Long acctId = accountService.getCheckingAccounts(userService.findByUsername(CUSTOMER)).get(0).getId();
+		mvc.perform(post("/account/update").with(user(CUSTOMER).roles("USER", "API"))
+				.param("id", acctId.toString()).param("newName", "Forged Name"))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	public void accountRenameAjaxWithCsrfHeaderSucceeds() throws Exception {
+		Long acctId = accountService.getCheckingAccounts(userService.findByUsername(CUSTOMER)).get(0).getId();
+		String currentName = accountService.getAccountById(acctId).getName();
+		mvc.perform(post("/account/update").with(user(CUSTOMER).roles("USER", "API")).with(csrf().asHeader())
+				.param("id", acctId.toString()).param("newName", currentName))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	public void apiChainStaysStatelessWithoutCsrf() throws Exception {
+		mvc.perform(post("/api/v1/auth").param("username", CUSTOMER).param("password", SEED_PASSWORD))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	public void pagesExposeCsrfTokenForScripts() throws Exception {
+		String html = mvc.perform(get("/login")).andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+		assertTrue(html.contains("name=\"_csrf\""), "login form carries the hidden _csrf field");
+		assertTrue(html.contains("name=\"_csrf_header\""), "page exposes the CSRF header name for $.ajax");
+	}
+
+	// ---- KB-AC-04 admin / diagnostic surfaces ----
+
+	@Test
+	public void anonymousAdminSurfacesRedirectToLogin() throws Exception {
+		for (String uri : new String[] {"/h2-console", "/h2-console/login.do", "/swagger-ui.html", "/v2/api-docs",
+				"/swagger-resources", "/configuration/ui", "/manager/promotions"}) {
+			mvc.perform(get(uri))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrlPattern("**/login"));
+		}
+	}
+
+	@Test
+	public void customerCannotReachAdminSurfaces() throws Exception {
+		for (String uri : new String[] {"/h2-console", "/swagger-ui.html", "/v2/api-docs", "/manager/promotions"}) {
+			mvc.perform(get(uri).with(user(CUSTOMER).roles("USER", "API"))).andExpect(status().isForbidden());
+		}
+	}
+
+	@Test
+	public void adminCanReachSwagger() throws Exception {
+		mvc.perform(get("/v2/api-docs").with(user("admin@demo.io").roles("ADMIN", "API")))
+			.andExpect(status().isOk());
+	}
+
+	@Test
+	public void frameOptionsRestoredToSameOrigin() throws Exception {
+		mvc.perform(get("/login")).andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));
+	}
+
+	// ---- KB-IA-05 remember-me and concurrent sessions ----
+
+	@Test
+	public void rememberMeCookieIsNotSignedWithStaticKey() throws Exception {
+		String username = "nsmith@demo.io";
+		MvcResult result = mvc.perform(post("/login").with(csrf())
+				.param("username", username).param("password", SEED_PASSWORD).param("remember-me", "on"))
+			.andExpect(redirectedUrl("/home"))
+			.andReturn();
+
+		Cookie cookie = result.getResponse().getCookie("remember-me");
+		assertNotNull(cookie, "remember-me cookie issued");
+
+		String[] parts = new String(Base64.getDecoder().decode(cookie.getValue()), StandardCharsets.UTF_8).split(":");
+		assertEquals(3, parts.length);
+		assertEquals(username, URLDecoder.decode(parts[0], "UTF-8"));
+
+		UserDetails details = userSecurityService.loadUserByUsername(username);
+		String forgedSignature = DigestUtils.md5DigestAsHex(
+				(username + ":" + URLDecoder.decode(parts[1], "UTF-8") + ":" + details.getPassword() + ":" + LEGACY_STATIC_REMEMBER_ME_KEY)
+				.getBytes(StandardCharsets.UTF_8));
+		assertNotEquals(forgedSignature, URLDecoder.decode(parts[2], "UTF-8"), "cookie must not be forgeable with the old static key");
+	}
+
+	@Test
+	public void concurrentSessionsPerUserAreLimited() throws Exception {
+		// application.properties: io.digisic.max.sessions=3 (admin@demo.io is not used by other tests)
+		for (int i = 0; i < 3; i++) {
+			mvc.perform(formLogin("/login").user("admin@demo.io").password(SEED_PASSWORD))
+				.andExpect(redirectedUrl("/home"));
+		}
+		mvc.perform(formLogin("/login").user("admin@demo.io").password(SEED_PASSWORD))
+			.andExpect(redirectedUrl("/login?error"));
+	}
+}

@@ -1,5 +1,8 @@
 package io.digisic.bank.config;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,14 +49,19 @@ public class MultiHttpSecurityConfig {
 	    	Constants.URI_ERROR_RES,
 	    	Constants.URI_ROOT,
 	    	Constants.URI_SIGNUP,
-	    	Constants.URI_H2_CONSOLE,
+	    	Constants.URI_FAVICON_RES
+	    	
+	};
+	
+	// Administrative / diagnostic surfaces: ADMIN only unless explicitly opened for local development
+	private static final String[] ADMIN_SURFACES = {
+			
+			Constants.URI_H2_CONSOLE,
 	    	Constants.URI_SWAGGER_UI,
 	    	Constants.URI_SWAGGER_V2,
 	    	Constants.URI_SWAGGER_RES,
 	    	Constants.URI_SWAGGER_CONF,
-	    	Constants.URI_MANAGER_RES,
-	    	Constants.URI_FAVICON_RES
-	    	
+	    	Constants.URI_MANAGER_RES
 	};
 	
 	@Bean
@@ -104,8 +112,28 @@ public class MultiHttpSecurityConfig {
 		
 		private static final Logger LOG = LoggerFactory.getLogger(FormLoginWebSecurityConfigurerAdapter.class);
 		
-		@Value("${io.digisic.max.sessions}")
+		@Value("${io.digisic.max.sessions:3}")
 		private String propMaxSessions;
+		
+		@Value("${io.digisic.remember-me.key:}")
+		private String propRememberMeKey;
+		
+		@Value("${io.digisic.remember-me.validity-seconds:86400}")
+		private int propRememberMeValidity;
+		
+		@Value("${io.digisic.dev.admin-surfaces-public:false}")
+		private boolean devAdminSurfacesPublic;
+		
+		static String resolveRememberMeKey(String configuredKey) {
+			
+			if (configuredKey != null && !configuredKey.trim().isEmpty())
+				return configuredKey;
+			
+			LOG.warn("io.digisic.remember-me.key not set; using an ephemeral random key (remember-me cookies will not survive a restart)");
+			byte[] keyBytes = new byte[32];
+			new SecureRandom().nextBytes(keyBytes);
+			return Base64.getUrlEncoder().withoutPadding().encodeToString(keyBytes);
+		}
 		
 		@Override
         protected void configure(HttpSecurity http) throws Exception {
@@ -117,10 +145,16 @@ public class MultiHttpSecurityConfig {
         	
         	LOG.info("Max Sessions: " + iMaxSessions);
         	
-        	http.csrf().disable()
-				.cors().disable()
+        	if (devAdminSurfacesPublic) {
+        		LOG.warn("io.digisic.dev.admin-surfaces-public=true: H2 console, Swagger and /manager are anonymous. Never enable outside local development.");
+        		// The H2 console's own forms cannot carry the Spring Security CSRF token
+        		http.csrf().ignoringAntMatchers(Constants.URI_H2_CONSOLE);
+        	}
+        	
+        	http.cors().disable()
 				.authorizeRequests()
 					.antMatchers(PUBLIC).permitAll()
+					.antMatchers(ADMIN_SURFACES).access(devAdminSurfacesPublic ? "permitAll" : "hasRole('" + Patterns.ROLE_ADMIN + "')")
 					.anyRequest().hasRole(Patterns.ROLE_USER)
 					.and()
 				.formLogin()
@@ -134,16 +168,15 @@ public class MultiHttpSecurityConfig {
 					.deleteCookies(Constants.COO_JSESSION_ID).permitAll()
 					.and()
 				.rememberMe()
-					.key(Constants.COO_REMEBER_ME)
-					.tokenValiditySeconds(86400)
+					.key(resolveRememberMeKey(propRememberMeKey))
+					.tokenValiditySeconds(propRememberMeValidity)
 					.and()
 				.sessionManagement()
 					.sessionCreationPolicy(SessionCreationPolicy.ALWAYS)
 					.maximumSessions(iMaxSessions).maxSessionsPreventsLogin(true);
 		
-		
-			// Needed to support the h2-console interface
-			http.headers().frameOptions().disable();
+			// Clickjacking protection; SAMEORIGIN still lets the H2 console render its own frames
+			http.headers().frameOptions().sameOrigin();
         }
     }
 	
