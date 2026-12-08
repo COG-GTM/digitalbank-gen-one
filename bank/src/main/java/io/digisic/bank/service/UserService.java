@@ -174,6 +174,10 @@ public class UserService {
 	    
 	    // Set username to the email address
 	    newUser.setUsername(newUser.getUserProfile().getEmailAddress());
+
+	    // Lockout state is server-managed; ignore any value bound from the request
+	    newUser.setFailedLoginAttempts(0);
+	    newUser.setLockedUntil(null);
 	    	    
 	    // Set the Role Authority for the user
 	    Set<UserRole> userRoles = new HashSet<>();

@@ -191,6 +191,17 @@ public class AccountLockoutAndPasswordPolicyTest {
 	}
 
 	@Test
+	public void newUserCannotPresetFailedLoginCounter() {
+
+		String other = "preset." + UUID.randomUUID().toString().substring(0, 8) + "@kestrel.test";
+		Users user = newUser(other, randomStrongPassword());
+		user.setFailedLoginAttempts(-100);
+		userService.createUser(user, Role.ROLE_API);
+
+		assertEquals(0, userService.findByUsername(other).getFailedLoginAttempts());
+	}
+
+	@Test
 	public void successfulLoginResetsCounter() throws Exception {
 
 		for (int i = 0; i < MAX_ATTEMPTS - 1; i++) {
