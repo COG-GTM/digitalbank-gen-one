@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -21,9 +21,9 @@ import java.util.UUID;
 
 import javax.servlet.http.Cookie;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ApplicationContextInitializer;
@@ -31,6 +31,8 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 import org.springframework.test.web.servlet.MvcResult;
 
 import io.digisic.bank.service.AccountService;
@@ -41,7 +43,6 @@ import io.digisic.bank.service.UserService;
  * KB-IA-05 remember-me and concurrent sessions.
  */
 @SpringBootTest
-@AutoConfigureMockMvc
 @ContextConfiguration(initializers = SecurityControlsTest.RandomAdminPassword.class)
 public class SecurityControlsTest {
 
@@ -59,7 +60,15 @@ public class SecurityControlsTest {
 	private static final String SEED_PASSWORD = "Demo123!";
 
 	@Autowired
+	private WebApplicationContext context;
+
 	private MockMvc mvc;
+
+	// The form-login chain only serves HTTPS, as the browser reaches it on 8443
+	@BeforeEach
+	public void httpsMockMvc() {
+		mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).defaultRequest(get("/").secure(true)).build();
+	}
 
 	@Autowired
 	private UserService userService;
@@ -77,7 +86,7 @@ public class SecurityControlsTest {
 
 	@Test
 	public void loginPostWithCsrfTokenSucceeds() throws Exception {
-		mvc.perform(formLogin("/login").user(CUSTOMER).password(SEED_PASSWORD))
+		mvc.perform(post("/login").with(csrf()).param("username", CUSTOMER).param("password", SEED_PASSWORD))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/home"));
 	}
@@ -150,6 +159,11 @@ public class SecurityControlsTest {
 	@Test
 	public void deleteDataWithoutCsrfTokenIsForbidden() throws Exception {
 		mvc.perform(post("/user/delete-data").with(user(CUSTOMER).roles("USER", "API"))).andExpect(status().isForbidden());
+	}
+
+	@Test
+	public void plaintextRequestsRedirectToHttps() throws Exception {
+		mvc.perform(get("/login").secure(false)).andExpect(redirectedUrl("https://localhost/login"));
 	}
 
 	@Test
@@ -243,7 +257,7 @@ public class SecurityControlsTest {
 
 	@Test
 	public void seededAdminHasNoPublishedPassword() throws Exception {
-		mvc.perform(formLogin("/login").user("admin@demo.io").password(SEED_PASSWORD))
+		mvc.perform(post("/login").with(csrf()).param("username", "admin@demo.io").param("password", SEED_PASSWORD))
 			.andExpect(redirectedUrl("/login?error"));
 	}
 
@@ -251,11 +265,11 @@ public class SecurityControlsTest {
 	public void concurrentSessionsPerUserAreLimited() throws Exception {
 		// application.properties: io.digisic.max.sessions=3 (admin@demo.io is not used by other tests).
 		// A new sign-in expires the oldest session rather than locking the owner out.
-		MockHttpSession oldest = (MockHttpSession) mvc.perform(formLogin("/login").user("admin@demo.io").password(ADMIN_PASSWORD))
+		MockHttpSession oldest = (MockHttpSession) mvc.perform(post("/login").with(csrf()).param("username", "admin@demo.io").param("password", ADMIN_PASSWORD))
 			.andExpect(redirectedUrl("/home"))
 			.andReturn().getRequest().getSession();
 		for (int i = 0; i < 3; i++) {
-			mvc.perform(formLogin("/login").user("admin@demo.io").password(ADMIN_PASSWORD))
+			mvc.perform(post("/login").with(csrf()).param("username", "admin@demo.io").param("password", ADMIN_PASSWORD))
 				.andExpect(redirectedUrl("/home"));
 		}
 		String body = mvc.perform(get("/home").session(oldest)).andReturn().getResponse().getContentAsString();

@@ -209,6 +209,9 @@ public class MultiHttpSecurityConfig {
 					.sessionCreationPolicy(SessionCreationPolicy.ALWAYS)
 					.maximumSessions(iMaxSessions).maxSessionsPreventsLogin(false);
 		
+			// Plaintext requests (e.g. the 8080 connector) are redirected to HTTPS before any session or cookie is issued
+			http.requiresChannel().anyRequest().requiresSecure();
+			
 			// Clickjacking protection; SAMEORIGIN still lets the H2 console render its own frames
 			http.headers().frameOptions().sameOrigin();
         }
