@@ -6,7 +6,7 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 2. Authenticate User
         headers:
@@ -74,7 +74,7 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 2. Authenticate User
         headers:
@@ -142,7 +142,7 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 2. Authenticate User
         headers:
@@ -210,7 +210,7 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 2. Authenticate User
         headers:
@@ -278,7 +278,7 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 2. Authenticate User
         headers:
@@ -346,7 +346,7 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 2. Authenticate User
         headers:
@@ -414,7 +414,7 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 2. Authenticate User
         headers:
@@ -482,7 +482,7 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 2. Authenticate User
         headers:

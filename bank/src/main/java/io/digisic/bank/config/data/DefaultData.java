@@ -100,19 +100,19 @@ public class DefaultData implements CommandLineRunner, Ordered {
 		
 		// Create a Default API User
 		// If the default user data does not exist, then create it.
+		String password = adminPassword;
+		if (password == null || password.trim().isEmpty()) {
+			LOG.warn("io.digisic.admin.password not set; " + ADMIN_API_USER_EMAIL + " gets an unknown random password and cannot sign in");
+			byte[] passwordBytes = new byte[24];
+			new SecureRandom().nextBytes(passwordBytes);
+			password = Base64.getUrlEncoder().withoutPadding().encodeToString(passwordBytes);
+		}
+		
 		if (!userService.checkEmailAdressExists(ADMIN_API_USER_EMAIL)) {
 			
 			LOG.info("** Loading Default API Admin User ...");
 			
 			Faker faker = new Faker(new Locale("en-US"));
-			String password = adminPassword;
-			if (password == null || password.trim().isEmpty()) {
-				LOG.warn("io.digisic.admin.password not set; " + ADMIN_API_USER_EMAIL + " gets an unknown random password and cannot sign in");
-				byte[] passwordBytes = new byte[24];
-				new SecureRandom().nextBytes(passwordBytes);
-				password = Base64.getUrlEncoder().withoutPadding().encodeToString(passwordBytes);
-			}
-			
 			Users user = new Users(ADMIN_API_USER_EMAIL, password);
 			UserProfile userProfile = new UserProfile();
 			
@@ -145,6 +145,10 @@ public class DefaultData implements CommandLineRunner, Ordered {
 			Role.ROLE_API); userService.addRole(user, Role.ROLE_ADMIN);
 			 
 		
+		}
+		else {
+			// Existing databases drop any earlier (published) seeded password
+			userService.changePassword(userService.findByUsername(ADMIN_API_USER_EMAIL), password);
 		}
 		
 		// Load Account Types if they do not exist

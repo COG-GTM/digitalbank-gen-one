@@ -22,6 +22,13 @@ spec:
           - name: db-bank-port
             containerPort: 8443  
         env:
+            # API admin (admin@demo.io) password; random and unusable if the secret is absent
+            - name: IO_DIGISIC_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: digital-bank-admin
+                  key: password
+                  optional: true
             # Debug Options
             - name: LOGGING_LEVEL_IO_DEMO_BANK
               value: "INFO"

@@ -319,9 +319,9 @@ public class TestDataService {
 		
 		
 		SerenityRest.given().relaxedHTTPSValidation()
-					.queryParams("username", apiUsername)
-					.queryParams("password", apiPassword)
-					.contentType("application/json")
+					.formParams("username", apiUsername)
+					.formParams("password", apiPassword)
+					.contentType("application/x-www-form-urlencoded")
 					.baseUri(baseURL)
 					.basePath("/api/v1/auth")
 					.when()

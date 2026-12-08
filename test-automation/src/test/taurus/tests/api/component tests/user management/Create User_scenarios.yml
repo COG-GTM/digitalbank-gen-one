@@ -4,7 +4,7 @@ scenarios:
   Create User TC 1 - existing registered user, valid request data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -48,7 +48,7 @@ scenarios:
   Create User TC 2 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -78,7 +78,7 @@ scenarios:
   Create User TC 3 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -108,7 +108,7 @@ scenarios:
   Create User TC 4 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -138,7 +138,7 @@ scenarios:
   Create User TC 5 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -168,7 +168,7 @@ scenarios:
   Create User TC 6 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -198,7 +198,7 @@ scenarios:
   Create User TC 7 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -228,7 +228,7 @@ scenarios:
   Create User TC 8 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -258,7 +258,7 @@ scenarios:
   Create User TC 9 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -288,7 +288,7 @@ scenarios:
   Create User TC 10 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -318,7 +318,7 @@ scenarios:
   Create User TC 11 - existing registered user, valid request data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -362,7 +362,7 @@ scenarios:
   Create User TC 12 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -392,7 +392,7 @@ scenarios:
   Create User TC 13 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -422,7 +422,7 @@ scenarios:
   Create User TC 14 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -452,7 +452,7 @@ scenarios:
   Create User TC 15 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -482,7 +482,7 @@ scenarios:
   Create User TC 16 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -512,7 +512,7 @@ scenarios:
   Create User TC 17 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -542,7 +542,7 @@ scenarios:
   Create User TC 18 - valid request data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -576,7 +576,7 @@ scenarios:
   Create User TC 19 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -606,7 +606,7 @@ scenarios:
   Create User TC 20 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -636,7 +636,7 @@ scenarios:
   Create User TC 21 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -666,7 +666,7 @@ scenarios:
   Create User TC 22 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -696,7 +696,7 @@ scenarios:
   Create User TC 23 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -726,7 +726,7 @@ scenarios:
   Create User TC 24 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -756,7 +756,7 @@ scenarios:
   Create User TC 25 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -786,7 +786,7 @@ scenarios:
   Create User TC 26 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -816,7 +816,7 @@ scenarios:
   Create User TC 27 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -846,7 +846,7 @@ scenarios:
   Create User TC 28 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -876,7 +876,7 @@ scenarios:
   Create User TC 29 - bad personal detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -906,7 +906,7 @@ scenarios:
   Create User TC 30 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -936,7 +936,7 @@ scenarios:
   Create User TC 31 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -966,7 +966,7 @@ scenarios:
   Create User TC 32 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -996,7 +996,7 @@ scenarios:
   Create User TC 33 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1026,7 +1026,7 @@ scenarios:
   Create User TC 34 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1056,7 +1056,7 @@ scenarios:
   Create User TC 35 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1086,7 +1086,7 @@ scenarios:
   Create User TC 36 - bad credential detail data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1116,7 +1116,7 @@ scenarios:
   Create User TC 37 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1146,7 +1146,7 @@ scenarios:
   Create User TC 38 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1176,7 +1176,7 @@ scenarios:
   Create User TC 39 - existing registered user, valid request data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1220,7 +1220,7 @@ scenarios:
   Create User TC 40 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1250,7 +1250,7 @@ scenarios:
   Create User TC 41 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1280,7 +1280,7 @@ scenarios:
   Create User TC 42 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
@@ -1310,7 +1310,7 @@ scenarios:
   Create User TC 43 - bad contact details data:
     follow-redirects: true
     requests:
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=Demo123!'
+      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
         method: POST
         label: 1. Authenticate API User
         headers:
