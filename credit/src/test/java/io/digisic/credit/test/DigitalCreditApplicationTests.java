@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.Date;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import javax.servlet.RequestDispatcher;
 
@@ -63,7 +64,8 @@ class DigitalCreditApplicationTests {
 		profile.setTitle("Mr.");
 		profile.setGender("M");
 		profile.setDob(new Date(0));
-		profile.setSsn("900-00-0001");
+		ThreadLocalRandom random = ThreadLocalRandom.current();
+		profile.setSsn(String.format("9%02d-%02d-%04d", random.nextInt(100), random.nextInt(1, 100), random.nextInt(1, 10000)));
 		profile.setAddress("1 Kestrel Way");
 		profile.setCountry("United States");
 		profile.setLocality("Internet City");
