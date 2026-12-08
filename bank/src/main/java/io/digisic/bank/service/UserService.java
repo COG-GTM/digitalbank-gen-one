@@ -194,6 +194,7 @@ public class UserService {
 	 * Delete the user
 	 */
 	public void deleteUser (Users user) {
+		rememberMeTokens.removeUserTokens(user.getUsername());
 		userRepository.delete(user);
 	}
 	
