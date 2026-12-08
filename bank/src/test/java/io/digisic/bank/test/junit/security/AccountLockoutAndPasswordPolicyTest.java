@@ -18,6 +18,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.Date;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -94,7 +100,7 @@ public class AccountLockoutAndPasswordPolicyTest {
 		mockMvc.perform(get("/login").param("error", "").session(session))
 				.andExpect(status().isOk())
 				.andExpect(model().attribute("errorMsg", Messages.USER_ACCOUNT_LOCKED))
-				.andExpect(content().string(org.hamcrest.Matchers.containsString("temporarily locked")));
+				.andExpect(content().string(org.hamcrest.Matchers.containsString("This account is locked.")));
 	}
 
 	@Test
@@ -113,6 +119,34 @@ public class AccountLockoutAndPasswordPolicyTest {
 
 		mockMvc.perform(post("/api/v1/auth").param("username", username).param("password", password))
 				.andExpect(status().is4xxClientError());
+	}
+
+	@Test
+	public void concurrentBadApiLoginsAreAllCounted() throws Exception {
+
+		ExecutorService pool = Executors.newFixedThreadPool(MAX_ATTEMPTS);
+		CountDownLatch start = new CountDownLatch(1);
+		List<Future<Integer>> results = new ArrayList<>();
+		try {
+			for (int i = 0; i < MAX_ATTEMPTS; i++) {
+				String wrong = "Wrong-" + i;
+				results.add(pool.submit(() -> {
+					start.await();
+					return mockMvc.perform(post("/api/v1/auth").param("username", username).param("password", wrong))
+							.andReturn().getResponse().getStatus();
+				}));
+			}
+			start.countDown();
+			for (Future<Integer> result : results) {
+				assertTrue(result.get() >= 400);
+			}
+		} finally {
+			pool.shutdownNow();
+		}
+
+		Users locked = reload();
+		assertEquals(MAX_ATTEMPTS, locked.getFailedLoginAttempts(), "no failed attempt may be lost under concurrency");
+		assertFalse(locked.isAccountNonLocked());
 	}
 
 	@Test

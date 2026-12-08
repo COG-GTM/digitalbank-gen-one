@@ -16,7 +16,7 @@ public class Messages {
 	
 	// User
 	public static final String USER_PASSWORD_FORMAT		= "Password must contain at least one number and one uppercase and lowercase letter, and at least 12 or more characters";
-	public static final String USER_ACCOUNT_LOCKED		= "This account has been temporarily locked after too many failed sign-in attempts. Please try again later or contact support.";
+	public static final String USER_ACCOUNT_LOCKED		= "This account is locked. Please try again later or contact support.";
 	public static final String USER_PASSWORD_REQUIRED	= "Password is required.";
 	public static final String USER_PASS_CUR_REQUIRED	= "Current Password is required.";
 	public static final String USER_PASS_NEW_REQUIRED	= "New Password is required.";
