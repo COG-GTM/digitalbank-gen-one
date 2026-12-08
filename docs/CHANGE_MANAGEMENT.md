@@ -68,7 +68,13 @@ gh api -X PUT repos/<owner>/<repo>/branches/master/protection --input - <<'JSON'
 }
 JSON
 gh api -X POST repos/<owner>/<repo>/branches/master/protection/required_signatures
+# Squash and merge only (see section 4)
+gh api -X PATCH repos/<owner>/<repo> -F allow_squash_merge=true -F allow_rebase_merge=false -F allow_merge_commit=false
 ```
+
+> A pull request can edit `.github/workflows/ci.yml` itself. `/.github/` is co-owned by
+> `kestrel-security`, so such edits need security code-owner approval; admins may additionally
+> pin the gate with an organisation ruleset ("Require workflows to pass before merging").
 
 ## 3. Commit identity
 
