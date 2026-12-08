@@ -1,6 +1,7 @@
 package io.digisic.bank.audit;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
@@ -79,6 +80,12 @@ public class AuditService {
 			BigDecimal amount, String details) {
 
 		HttpServletRequest request = currentRequest();
+
+		if (amount != null && amount.setScale(2, RoundingMode.HALF_UP).precision() > 19) {
+			// Outside the DECIMAL(19,2) column: keep the row and carry the value in details.
+			details = "amountOutOfRange=" + amount.toPlainString() + (details == null ? "" : " " + details);
+			amount = null;
+		}
 
 		AuditEvent event = new AuditEvent(Instant.now(),
 				limit(actor == null || actor.isEmpty() ? SYSTEM_ACTOR : actor, 255), type, outcome,
