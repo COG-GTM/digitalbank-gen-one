@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import io.digisic.bank.exception.RestNotAcceptableException;
@@ -83,6 +84,11 @@ public class WebAccountController extends WebCommonController {
 	public String checkingAdd(Principal principal, Model model,
 							  @ModelAttribute(MODEL_ATT_ACCOUNT) Account newAccount,
 							  RedirectAttributes redirectAttrs) {
+		
+		// An opening form must never resolve to an existing account (account takeover)
+		if (newAccount.getId() != null) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, MSG_ACCT_ACCESS_DENIED);
+		}
 		
 		// Set Display Defaults
 		setDisplayDefaults(principal, model);
@@ -159,6 +165,11 @@ public class WebAccountController extends WebCommonController {
 	public String savingsAdd (Principal principal, Model model,
 							  @ModelAttribute(MODEL_ATT_ACCOUNT) Account newAccount,
 							  RedirectAttributes redirectAttrs) {
+		
+		// An opening form must never resolve to an existing account (account takeover)
+		if (newAccount.getId() != null) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, MSG_ACCT_ACCESS_DENIED);
+		}
 		
 		// Set Display Defaults
 		setDisplayDefaults(principal, model);

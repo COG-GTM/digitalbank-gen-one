@@ -337,4 +337,18 @@ public class AccountOwnershipControlTest {
 		assertNotNull(jsmithSavings);
 		assertNull(nsmithChecking.getCoowner());
 	}
+
+	@Test
+	public void openingFormCannotTakeOverAnotherCustomersAccount() throws Exception {
+		for (String uri : new String[] {"/account/checking-add", "/account/savings-add"}) {
+			mvc.perform(post(uri).with(user(jsmith.getUsername()).roles("USER"))
+						.param("account", nsmithChecking.getId().toString())
+						.param("name", "taken"))
+					.andExpect(status().isForbidden());
+		}
+
+		Account after = accountService.getAccountById(nsmithChecking.getId());
+		assertEquals(nsmith.getId(), after.getOwner().getId());
+		assertEquals(nsmithChecking.getName(), after.getName());
+	}
 }
