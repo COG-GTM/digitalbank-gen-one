@@ -44,7 +44,7 @@ public class ApiSecuritySmokeTest {
 	public void invalidTokenIsDenied() throws Exception {
 		mvc.perform(get(Constants.URI_API_USR_PROF_CURR)
 				.header(HttpHeaders.AUTHORIZATION, Constants.API_TOKEN_BEGIN + "invalid"))
-			.andExpect(status().is4xxClientError());
+			.andExpect(status().isBadRequest());
 	}
 
 	@Test
