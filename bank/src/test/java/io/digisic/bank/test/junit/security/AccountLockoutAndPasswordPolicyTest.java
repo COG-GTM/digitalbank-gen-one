@@ -11,6 +11,7 @@ import static org.springframework.security.test.web.servlet.response.SecurityMoc
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -26,6 +27,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -171,6 +173,29 @@ public class AccountLockoutAndPasswordPolicyTest {
 		Users user = reload();
 		assertFalse(user.isAccountNonLocked());
 		assertEquals(MAX_ATTEMPTS, user.getFailedLoginAttempts());
+		assertTrue(userService.passwordMatches(user, password), "stale password write must not be stored");
+	}
+
+	@Test
+	public void adminPasswordResetRejectsWeakPasswordWith400() throws Exception {
+
+		String admin = "admin." + UUID.randomUUID().toString().substring(0, 8) + "@kestrel.test";
+		String adminPassword = randomStrongPassword();
+		userService.createUser(newUser(admin, adminPassword), Role.ROLE_API);
+		userService.addRole(userService.findByUsername(admin), Role.ROLE_ADMIN);
+
+		String body = mockMvc.perform(post("/api/v1/auth").param("username", admin).param("password", adminPassword))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		String token = new ObjectMapper().readTree(body).get("authToken").asText();
+
+		mockMvc.perform(put("/api/v1/user/{id}/password", reload().getId())
+				.header("Authorization", "Bearer " + token)
+				.param("newPassword", "Short1Aa"))
+				.andExpect(status().isBadRequest())
+				.andExpect(content().string(org.hamcrest.Matchers.containsString(Messages.USER_PASSWORD_FORMAT)));
+
+		assertTrue(userService.passwordMatches(reload(), password));
 	}
 
 	@Test
