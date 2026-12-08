@@ -229,6 +229,32 @@ public class AccountOwnershipControlTest {
 	}
 
 	@Test
+	public void apiNonOwnerCannotPostTransaction() throws Exception {
+		BigDecimal before = accountService.getAccountById(nsmithChecking.getId()).getCurrentBalance();
+
+		mvc.perform(post("/api/v1/account/" + nsmithChecking.getId() + "/transaction")
+					.header("Authorization", "Bearer " + apiToken(jsmith))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{\"amount\":10.00,\"transactionTypeCode\":\"DBT\",\"description\":\"tamper\"}"))
+				.andExpect(status().isForbidden());
+
+		assertEquals(before, accountService.getAccountById(nsmithChecking.getId()).getCurrentBalance());
+	}
+
+	@Test
+	public void webDepositCannotOverwriteAnotherCustomersBalanceViaEntityBinding() throws Exception {
+		BigDecimal before = accountService.getAccountById(nsmithChecking.getId()).getCurrentBalance();
+
+		mvc.perform(post("/account/deposit").with(user(jsmith.getUsername()).roles("USER"))
+					.param("account", nsmithChecking.getId().toString())
+					.param("currentBalance", "999999.00")
+					.param("amount", "10.00"))
+				.andExpect(status().isForbidden());
+
+		assertEquals(before, accountService.getAccountById(nsmithChecking.getId()).getCurrentBalance());
+	}
+
+	@Test
 	public void apiOwnerCanReadOwnAccount() throws Exception {
 		mvc.perform(get("/api/v1/account/" + jsmithSavings.getId())
 					.header("Authorization", "Bearer " + apiToken(jsmith)))

@@ -16,7 +16,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -47,6 +49,18 @@ public class WebAccountController extends WebCommonController {
 	private static final String MSG_ACCT_ACCESS_DENIED = "The selected account is not available. You can only access accounts you own or co-own.";
 	
 		
+	/*
+	 * Kestrel Bank RACM-01: never bind form fields onto a persisted Account resolved from a
+	 * request id, otherwise a caller could overwrite another customer's balance before the
+	 * ownership check runs.
+	 */
+	@InitBinder(MODEL_ATT_ACCOUNT)
+	public void initAccountBinder(WebDataBinder binder) {
+		if (binder.getTarget() instanceof Account && ((Account) binder.getTarget()).getId() != null) {
+			binder.setDisallowedFields("*");
+		}
+	}
+	
 	@GetMapping(Constants.URI_CHK_ADD)
 	public String checkingAdd(Principal principal, Model model) {
 		
