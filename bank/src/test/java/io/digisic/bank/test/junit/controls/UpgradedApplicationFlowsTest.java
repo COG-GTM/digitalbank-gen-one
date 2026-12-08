@@ -172,6 +172,7 @@ class UpgradedApplicationFlowsTest {
 
 	@Test
 	void openApiDocsArePinnedToOneLocale() throws Exception {
+		assertThat(env.getProperty("springdoc.cache.disabled", Boolean.class, false)).isFalse();
 		assertThat(openApiLocaleFilter.getUrlPatterns()).contains("/v3/api-docs/*", "/v3/api-docs.yaml/*");
 		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v3/api-docs/api");
 		request.addHeader(HttpHeaders.ACCEPT_LANGUAGE, "fr-FR");

@@ -64,8 +64,8 @@ public class SwaggerConfig {
 	}
 
 	/*
-	 * springdoc stores one OpenAPI document per request locale and never evicts it,
-	 * even with springdoc.cache.disabled, so pin the public docs to the default locale.
+	 * springdoc caches one OpenAPI document per request locale and never evicts it;
+	 * pin the public docs to the default locale so each group is built and cached once.
 	 */
 	@Bean
 	public FilterRegistrationBean<OncePerRequestFilter> openApiLocaleFilter() {
