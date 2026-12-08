@@ -8,7 +8,7 @@ Ticket:
 ## Change risk
 - [ ] Low — no impact on authentication, authorisation, payments, customer data or configuration
 - [ ] Medium — touches business logic, data model or dependencies
-- [ ] High — touches security controls, secrets/TLS, customer data handling, or production configuration
+- [ ] High — touches security controls, secrets/TLS, customer data handling, or production configuration (needs two independent approvals before merge)
 
 Affected areas / controls:
 
