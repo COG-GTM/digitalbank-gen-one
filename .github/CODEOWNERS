@@ -9,12 +9,19 @@
 # Owned by Security ONLY, so a Platform approval cannot satisfy code-owner review here.
 /bank/src/main/java/io/digisic/bank/config/      @COG-GTM/kestrel-security
 /bank/src/main/java/io/digisic/bank/security/    @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/controller/AuthenticationController.java  @COG-GTM/kestrel-security
+# Controllers carry the endpoint authorisation checks (@PreAuthorize, ownership checks).
+/bank/src/main/java/io/digisic/bank/controller/  @COG-GTM/kestrel-security
 /bank/src/main/java/io/digisic/bank/service/UserService.java                  @COG-GTM/kestrel-security
 /bank/src/main/java/io/digisic/bank/service/UserSecurityService.java          @COG-GTM/kestrel-security
 /bank/src/main/resources/keystore/               @COG-GTM/kestrel-security
 /bank/src/main/resources/application.properties  @COG-GTM/kestrel-security
 /bank/src/main/java/io/digisic/bank/util/Constants.java  @COG-GTM/kestrel-security
+# Role names, authorities and the user/role model evaluated by the security config.
+/bank/src/main/java/io/digisic/bank/util/Patterns.java   @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/model/security/      @COG-GTM/kestrel-security
+# Container TLS connector and the image build that installs it.
+/bank/src/main/resources/server.xml              @COG-GTM/kestrel-security
+/bank/Dockerfile                                 @COG-GTM/kestrel-security
 
 # Build, dependencies and change-management controls
 # POMs (Surefire test selection) and the security smoke tests: Security only, so the CI gate
