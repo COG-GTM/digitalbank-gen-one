@@ -13,6 +13,10 @@
 /bank/src/main/java/io/digisic/bank/controller/  @COG-GTM/kestrel-security
 /bank/src/main/java/io/digisic/bank/service/UserService.java                  @COG-GTM/kestrel-security
 /bank/src/main/java/io/digisic/bank/service/UserSecurityService.java          @COG-GTM/kestrel-security
+# User/role lookups used for login and role changes.
+/bank/src/main/java/io/digisic/bank/repository/UserRepository.java      @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/repository/RoleRepository.java      @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/repository/UserRoleRepository.java  @COG-GTM/kestrel-security
 /bank/src/main/resources/keystore/               @COG-GTM/kestrel-security
 /bank/src/main/resources/application.properties  @COG-GTM/kestrel-security
 /bank/src/main/java/io/digisic/bank/util/Constants.java  @COG-GTM/kestrel-security
