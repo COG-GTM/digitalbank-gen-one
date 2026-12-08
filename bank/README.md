@@ -57,7 +57,7 @@ Digital Bank can be deployed as a single standalone application service or be de
   * Deploy Digital Bank as a full stack to enable all services.
   * Use 'docker-compose -f [DOCKER_COMPOSE_FILE_NAME]'.
   * Set `DIGITALBANK_KEYSTORE_PASSWORD` (required) and optionally `DIGITALBANK_JWT_SECRET` / `DIGITALBANK_OBP_CONSUMER_KEY` in the shell or a git-ignored `.env` file first (see [Secrets Configuration](#secrets-configuration)).
-  * When upgrading, remove only the bank's Tomcat `conf` volume (`docker-compose down`, then `docker volume rm <project>_digitalbank`; do not use `down -v`, which also deletes the database volumes). A volume created by an older image keeps the old `server.xml` with its committed keystore password.
+  * When upgrading, a `digitalbank` volume created by an older image keeps the old `server.xml` (with its committed keystore password). Refresh only that file so your `digitalbank.properties` overrides survive: `docker run --rm -v <project>_digitalbank:/conf digisic/digitalbank:latest cp /usr/local/tomcat/conf/server.xml /conf/server.xml`, and delete any `server.ssl.key-store-password` line from `digitalbank.properties` in the volume. Do not use `docker-compose down -v`, which also deletes the database volumes.
     * [H2 In-Memory Database Deployment](docker-compose/docker-compose-h2.yml)
     * [MS SQL Server Database Deployment](docker-compose/docker-compose-mssql.yml)
     * [MySQL Database Deployment](docker-compose/docker-compose-mysql.yml)
