@@ -119,7 +119,7 @@ public class UserController extends CommonController{
 		
 		LOG.debug("REST Create User -> Create user with username = '" + user.getUserProfile().getEmailAddress() + "'");
 		userService.createUser(user, userService.findRoleName(role));
-		if (Patterns.ROLE_ADMIN.equalsIgnoreCase(role)) {
+		if (!Patterns.ROLE_USER.equalsIgnoreCase(role)) {
 			auditService.record(AuditEventType.ADMIN_ROLE_ADD, AuditOutcome.SUCCESS, user.getUsername(), null, "role=" + role + " onCreate=true");
 		}
 		
