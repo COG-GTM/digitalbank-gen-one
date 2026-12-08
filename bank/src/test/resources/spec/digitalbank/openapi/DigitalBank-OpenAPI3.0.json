@@ -1522,6 +1522,7 @@ paths:
       tags:
         - user-controller
       summary: updateUserProfile
+      description: Requires the ADMIN role. Customers update their own profile with PUT /api/v1/user/profile.
       operationId: updateUserProfileUsingPUT_1
       parameters:
         - name: id
