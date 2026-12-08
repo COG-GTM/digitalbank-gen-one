@@ -20,7 +20,12 @@
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-		<java.version>8</java.version>
+		<java.version>11</java.version>
+		<jjwt.version>0.12.6</jjwt.version>
+		<springdoc.version>1.8.0</springdoc.version>
+		<dependency-check.version>12.2.2</dependency-check.version>
+		<!-- CVSS score (0-10) at or above which dependency-check fails the build; 11 = report only -->
+		<failBuildOnCVSS>11</failBuildOnCVSS>
 		<serenity.version>2.0.40</serenity.version>
 		<serenity.maven.version>2.0.40</serenity.maven.version>
 		<serenity.spring.version>2.0.40</serenity.spring.version>
@@ -50,19 +55,30 @@
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+		<dependency>
     		<groupId>io.jsonwebtoken</groupId>
-    		<artifactId>jjwt</artifactId>
-    		<version>0.9.1</version>
+    		<artifactId>jjwt-api</artifactId>
+    		<version>${jjwt.version}</version>
 		</dependency>
 		<dependency>
-    		<groupId>io.springfox</groupId>
-    		<artifactId>springfox-swagger2</artifactId>
-    		<version>2.9.2</version>
+    		<groupId>io.jsonwebtoken</groupId>
+    		<artifactId>jjwt-impl</artifactId>
+    		<version>${jjwt.version}</version>
+    		<scope>runtime</scope>
 		</dependency>
 		<dependency>
-    		<groupId>io.springfox</groupId>
-    		<artifactId>springfox-swagger-ui</artifactId>
-    		<version>2.9.2</version>
+    		<groupId>io.jsonwebtoken</groupId>
+    		<artifactId>jjwt-jackson</artifactId>
+    		<version>${jjwt.version}</version>
+    		<scope>runtime</scope>
+		</dependency>
+		<dependency>
+    		<groupId>org.springdoc</groupId>
+    		<artifactId>springdoc-openapi-ui</artifactId>
+    		<version>${springdoc.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>com.h2database</groupId>
@@ -272,5 +288,37 @@
             </plugin> 
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- OWASP dependency-check (KB-VM-01): mvn verify -Pdependency-check [-DfailBuildOnCVSS=7] -->
+		<profile>
+			<id>dependency-check</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.owasp</groupId>
+						<artifactId>dependency-check-maven</artifactId>
+						<version>${dependency-check.version}</version>
+						<configuration>
+							<failBuildOnCVSS>${failBuildOnCVSS}</failBuildOnCVSS>
+							<formats>
+								<format>HTML</format>
+								<format>JSON</format>
+							</formats>
+							<nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+							<ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+						</configuration>
+						<executions>
+							<execution>
+								<goals>
+									<goal>check</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

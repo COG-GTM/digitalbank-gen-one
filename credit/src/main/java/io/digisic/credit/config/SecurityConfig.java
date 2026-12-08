@@ -36,9 +36,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter
 	    	Constants.URI_ROOT,
 	    	Constants.URI_H2_CONSOLE,
 	    	Constants.URI_SWAGGER_UI,
-	    	Constants.URI_SWAGGER_V2,
 	    	Constants.URI_SWAGGER_RES,
-	    	Constants.URI_SWAGGER_CONF
+	    	Constants.URI_OPENAPI_DOCS
 	};
 	
 	
