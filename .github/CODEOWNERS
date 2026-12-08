@@ -33,6 +33,7 @@
 /bank/src/main/resources/templates/register.html @COG-GTM/kestrel-security
 /bank/src/main/resources/templates/password.html @COG-GTM/kestrel-security
 /bank/src/main/resources/templates/common/sections.html  @COG-GTM/kestrel-security
+/bank/src/main/resources/static/js/              @COG-GTM/kestrel-security
 /bank/Dockerfile                                 @COG-GTM/kestrel-security
 
 # Build, dependencies and change-management controls
