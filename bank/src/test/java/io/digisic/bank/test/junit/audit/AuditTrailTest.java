@@ -307,6 +307,7 @@ public class AuditTrailTest {
 	@Test
 	void rememberMeLoginRejectedBySessionLimitIsRecordedAgainstTheUser() throws Exception {
 		MockHttpServletRequest request = new MockHttpServletRequest("GET", Constants.URI_HOME);
+		request.setParameter("username", "someone-else@demo.io");
 		MockHttpServletResponse response = new MockHttpServletResponse();
 		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 		try {
@@ -334,6 +335,13 @@ public class AuditTrailTest {
 		AuditEvent event = awaitLatest(AuditEventType.DEPOSIT, e -> target.equals(e.getTarget()));
 		assertNull(event.getAmount());
 		assertEquals("amountOutOfRange=1E+30 reason=Test", event.getDetails());
+
+		String roundingTarget = "overflow-" + UUID.randomUUID();
+		auditService.record(AuditEventType.TRANSFER, AuditOutcome.FAILURE, roundingTarget,
+				new BigDecimal("99999999999999999.995"), null);
+		AuditEvent rounded = awaitLatest(AuditEventType.TRANSFER, e -> roundingTarget.equals(e.getTarget()));
+		assertNull(rounded.getAmount());
+		assertEquals("amountOutOfRange=99999999999999999.995", rounded.getDetails());
 		assertTrue(auditLog.list.stream().map(ILoggingEvent::getFormattedMessage)
 				.anyMatch(line -> line.contains(target) && line.contains("kestrel_forged")));
 	}
