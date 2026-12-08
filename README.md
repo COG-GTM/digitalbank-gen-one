@@ -20,7 +20,7 @@ No secret has a committed default. Supply them as environment variables (or a gi
 * `DIGITALBANK_KEYSTORE_PASSWORD` - required for HTTPS (embedded server, Docker image, Docker Compose, Kubernetes). Without it, embedded HTTPS stops at startup.
 * `DIGITALBANK_KEYSTORE` - optional path to a rotated keystore (defaults to the bundled demo keystore `keystore/digisic.p12`, which is public and must be rotated before any non-local use).
 * `DIGITALBANK_JWT_SECRET` - API token signing key, at least 32 bytes (e.g. `openssl rand -base64 48`). If unset, a random key is generated at each start.
-* `DIGITALBANK_OBP_CONSUMER_KEY` - Open Banking consumer key. Open Banking is off in the Compose and Kubernetes manifests until you supply it (Compose: also set `DIGITALBANK_OBP_ENABLED=true`).
+* `DIGITALBANK_OBP_CONSUMER_KEY` - Open Banking consumer key. The Compose and Kubernetes manifests set the Open Banking flag (`io.digisic.bank.obp.enabled`) off until you supply it (Compose: also set `DIGITALBANK_OBP_ENABLED=true`; Kubernetes: set `IO_DIGISIC_BANK_OBP_ENABLED` and `IO_DIGISIC_BANK_OBP_HOST`).
 
 For local development without the keystore password, run `cd bank && mvn spring-boot:run -Dspring-boot.run.profiles=local` from the `bank` module (plain HTTP on http://127.0.0.1:8080/bank). `mvn clean verify` starts the app on HTTPS, so export `DIGITALBANK_KEYSTORE_PASSWORD` first.
 
