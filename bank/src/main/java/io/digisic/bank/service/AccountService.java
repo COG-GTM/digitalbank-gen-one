@@ -393,7 +393,8 @@ public class AccountService {
 			throw e;
 		}
 		auditService.record(AuditEventType.DEPOSIT, AuditOutcome.SUCCESS, 
-				String.valueOf(credited.getAccountNumber()), amount, null);
+				String.valueOf(credited.getAccountNumber()), amount, 
+				accountTransaction.getTransactionType() == null ? null : "ledgerType=" + accountTransaction.getTransactionType().getCode());
 	}
 	
 	private Account applyCredit(Account account, AccountTransaction accountTransaction) {
@@ -466,7 +467,8 @@ public class AccountService {
 			throw e;
 		}
 		auditService.record(AuditEventType.WITHDRAWAL, AuditOutcome.SUCCESS, 
-				String.valueOf(debited.getAccountNumber()), amount, null);
+				String.valueOf(debited.getAccountNumber()), amount, 
+				accountTransaction.getTransactionType() == null ? null : "ledgerType=" + accountTransaction.getTransactionType().getCode());
 	}
 	
 	private Account applyDebit(Account account, AccountTransaction accountTransaction) {
