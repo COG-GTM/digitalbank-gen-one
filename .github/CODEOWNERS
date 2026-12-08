@@ -32,9 +32,11 @@
 /bank/src/main/resources/templates/signup.html   @COG-GTM/kestrel-security
 /bank/src/main/resources/templates/register.html @COG-GTM/kestrel-security
 /bank/src/main/resources/templates/password.html @COG-GTM/kestrel-security
-/bank/src/main/resources/templates/common/sections.html  @COG-GTM/kestrel-security
+/bank/src/main/resources/templates/common/      @COG-GTM/kestrel-security
 /bank/src/main/resources/static/js/              @COG-GTM/kestrel-security
 /bank/Dockerfile                                 @COG-GTM/kestrel-security
+# Deployment manifests: set runtime hosts/credentials wiring (e.g. the credit-service host).
+/deploy/                                         @COG-GTM/kestrel-security
 
 # Build, dependencies and change-management controls
 # POMs (Surefire test selection) and the security smoke tests: Security only, so the CI gate
