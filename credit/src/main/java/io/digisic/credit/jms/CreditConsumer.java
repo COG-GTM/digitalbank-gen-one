@@ -43,7 +43,7 @@ public class CreditConsumer {
 	@SendTo("${io.digisic.partner.credit.app.response}")
 	public String recieveCreditApplication(String application, @Header(JmsHeaders.CORRELATION_ID) String correlationId) throws JMSException {
 		
-		LOG.debug("New Credit Application Recieved -> " + application);
+		LOG.debug("New Credit Application Recieved.");
 		LOG.debug("Application Correlation Id: " + correlationId);
 		
 		ObjectMapper mapper = new ObjectMapper();

@@ -394,6 +394,19 @@ public class UserProfile {
 	}
 	
 
+	public static String maskSsn(String ssn) {
+		
+		if (ssn == null || ssn.isEmpty())
+			return ssn;
+		
+		String digits = ssn.replaceAll("\\D", "");
+		
+		if (digits.length() < 4)
+			return "***-**-****";
+		
+		return "***-**-" + digits.substring(digits.length() - 4);
+	}
+	
 	public String toString() {
     
 		String userProfile = "\n\nUser Profile ***********************";
@@ -404,16 +417,10 @@ public class UserProfile {
 	    userProfile += "\nFrist Name:\t\t" 		+ this.getFirstName();
 	    userProfile += "\nLast Name:\t\t" 		+ this.getLastName();
 	    userProfile += "\nEmail Address:\t\t" 	+ this.getEmailAddress();
-	    userProfile += "\nSSN:\t\t\t" 			+ this.getSsn();
-	    userProfile += "\nDOB:\t\t\t" 			+ this.getDob();
+	    userProfile += "\nSSN:\t\t\t" 			+ maskSsn(this.getSsn());
 	    userProfile += "\nGender:\t\t\t" 		+ this.getGender();
-	    userProfile += "\nHome Phone:\t\t" 		+ this.getHomePhone();
-	    userProfile += "\nMobile Phone:\t\t" 	+ this.getMobilePhone();
-	    userProfile += "\nWork Phone:\t\t" 		+ this.getWorkPhone();
-	    userProfile += "\nAddress:\t\t" 		+ this.getAddress();
 	    userProfile += "\nLocality:\t\t" 		+ this.getLocality();
 	    userProfile += "\nRegion:\t\t\t" 		+ this.getRegion();
-	    userProfile += "\nPostal Code:\t\t" 	+ this.getPostalCode();
 	    userProfile += "\nCountry:\t\t" 		+ this.getCountry();
 
 	    userProfile += "\n*******************************************\n";
