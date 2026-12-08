@@ -43,7 +43,12 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.RememberMeAuthenticationToken;
+import org.springframework.security.authentication.event.InteractiveAuthenticationSuccessEvent;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.web.authentication.session.SessionAuthenticationException;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -300,6 +305,27 @@ public class AuditTrailTest {
 	}
 
 	@Test
+	void rememberMeLoginRejectedBySessionLimitIsRecordedAgainstTheUser() throws Exception {
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", Constants.URI_HOME);
+		MockHttpServletResponse response = new MockHttpServletResponse();
+		RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+		try {
+			auditSecurityEventListener.onInteractiveAuthenticationSuccess(new InteractiveAuthenticationSuccessEvent(
+					new RememberMeAuthenticationToken("kestrel", CUSTOMER, AuthorityUtils.createAuthorityList("ROLE_USER")),
+					getClass()));
+			auditSecurityEventListener.onAuthenticationFailure(request, response,
+					new SessionAuthenticationException("Maximum sessions exceeded"));
+		} finally {
+			RequestContextHolder.resetRequestAttributes();
+		}
+
+		assertEquals(401, response.getStatus());
+		AuditEvent event = latest(AuditEventType.LOGIN_FAILURE, CUSTOMER);
+		assertEquals("channel=WEB reason=SessionLimit", event.getDetails());
+		assertEquals(CUSTOMER, event.getTarget());
+	}
+
+	@Test
 	void outOfRangeAmountsAndUnicodeLineBreaksAreKeptSafe() {
 		String target = "overflow-" + UUID.randomUUID();
 		auditService.record(AuditEventType.DEPOSIT, AuditOutcome.FAILURE, "kestrel\u2028forged", target,
@@ -307,7 +333,7 @@ public class AuditTrailTest {
 
 		AuditEvent event = awaitLatest(AuditEventType.DEPOSIT, e -> target.equals(e.getTarget()));
 		assertNull(event.getAmount());
-		assertTrue(event.getDetails().startsWith("amountOutOfRange=1000000000000000000000000000000"));
+		assertEquals("amountOutOfRange=1E+30 reason=Test", event.getDetails());
 		assertTrue(auditLog.list.stream().map(ILoggingEvent::getFormattedMessage)
 				.anyMatch(line -> line.contains(target) && line.contains("kestrel_forged")));
 	}
