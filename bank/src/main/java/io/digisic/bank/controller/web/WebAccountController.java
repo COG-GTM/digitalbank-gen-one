@@ -373,7 +373,8 @@ public class WebAccountController extends WebCommonController {
 		// Check amount is greater than zero
 		if (accountTransaction.getAmount().signum() != 1) {
 			
-			auditService.record(AuditEventType.DEPOSIT, AuditOutcome.FAILURE, String.valueOf(account.getAccountNumber()), 
+			auditService.record(AuditEventType.DEPOSIT, AuditOutcome.FAILURE,
+					account == null ? null : String.valueOf(account.getAccountNumber()),
 					accountTransaction.getAmount(), "reason=NonPositiveAmount");
 			
 			// Return error
