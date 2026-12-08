@@ -23,6 +23,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenBasedRememberMeServices;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
@@ -79,6 +81,14 @@ public class MultiHttpSecurityConfig {
 	public BCryptPasswordEncoder encoder() {
 		return new BCryptPasswordEncoder();
 	}
+	
+	// Persistent remember-me tokens: revoked on logout and password change, rotated on use, stolen-cookie replay detected
+	@Bean
+	public PersistentTokenRepository rememberMeTokens(DataSource dataSource) {
+		JdbcTokenRepositoryImpl tokens = new JdbcTokenRepositoryImpl();
+		tokens.setDataSource(dataSource);
+		return tokens;
+	}
 		
 	@Configuration
     @Order(1)                                                        
@@ -119,7 +129,10 @@ public class MultiHttpSecurityConfig {
 		private static final Logger LOG = LoggerFactory.getLogger(FormLoginWebSecurityConfigurerAdapter.class);
 		
 		@Autowired
-		private DataSource dataSource;
+		private PersistentTokenRepository rememberMeTokens;
+		
+		@Autowired
+		private UserSecurityService userSecurityService;
 		
 		@Value("${io.digisic.max.sessions:3}")
 		private String propMaxSessions;
@@ -170,18 +183,27 @@ public class MultiHttpSecurityConfig {
         	// The H2 console's own forms cannot carry the Spring Security CSRF token; access is still ADMIN-only
         	http.csrf().ignoringAntMatchers(Constants.URI_H2_CONSOLE);
         	
+        	String rememberMeKey = resolveRememberMeKey(propRememberMeKey);
+        	PersistentTokenBasedRememberMeServices rememberMe = new PersistentTokenBasedRememberMeServices(rememberMeKey, userSecurityService, rememberMeTokens);
+        	rememberMe.setTokenValiditySeconds(propRememberMeValidity);
+        	rememberMe.setUseSecureCookie(true);
+        	
         	// Session timed out while a form was open: send the customer to sign in again instead of a bare 403
+        	AntPathRequestMatcher logoutRequest = new AntPathRequestMatcher(Constants.URI_LOGOUT, "POST");
         	AccessDeniedHandlerImpl forbidden = new AccessDeniedHandlerImpl();
         	http.exceptionHandling().accessDeniedHandler((request, response, denied) -> {
-        		if (denied instanceof MissingCsrfTokenException && request.getRequestedSessionId() != null && !request.isRequestedSessionIdValid())
+        		boolean sessionTimedOut = denied instanceof MissingCsrfTokenException
+        				&& request.getRequestedSessionId() != null && !request.isRequestedSessionIdValid();
+        		if (sessionTimedOut && logoutRequest.matches(request)) {
+        			// No session left to say who is signing out: revoke the tokens behind the remember-me cookie
+        			rememberMe.logout(request, response, rememberMe.autoLogin(request, response));
+        			response.sendRedirect(request.getContextPath() + Constants.URI_LOGOUT_SUCC);
+        		}
+        		else if (sessionTimedOut && !"XMLHttpRequest".equals(request.getHeader("X-Requested-With")))
         			response.sendRedirect(request.getContextPath() + Constants.URI_LOGIN);
         		else
         			forbidden.handle(request, response, denied);
         	});
-        	
-        	// Persistent remember-me tokens: revoked on logout, rotated on use, stolen-cookie replay detected
-        	JdbcTokenRepositoryImpl rememberMeTokens = new JdbcTokenRepositoryImpl();
-        	rememberMeTokens.setDataSource(dataSource);
         	
         	http.cors().disable()
 				.authorizeRequests()
@@ -195,15 +217,13 @@ public class MultiHttpSecurityConfig {
 					.loginPage(Constants.URI_LOGIN).permitAll()
 					.and()
 				.logout()
-					.logoutRequestMatcher(new AntPathRequestMatcher(Constants.URI_LOGOUT, "POST"))
+					.logoutRequestMatcher(logoutRequest)
 					.logoutSuccessUrl(Constants.URI_LOGOUT_SUCC)
 					.deleteCookies(Constants.COO_JSESSION_ID).permitAll()
 					.and()
 				.rememberMe()
-					.key(resolveRememberMeKey(propRememberMeKey))
-					.tokenValiditySeconds(propRememberMeValidity)
-					.tokenRepository(rememberMeTokens)
-					.useSecureCookie(true)
+					.key(rememberMeKey)
+					.rememberMeServices(rememberMe)
 					.and()
 				.sessionManagement()
 					.sessionCreationPolicy(SessionCreationPolicy.ALWAYS)

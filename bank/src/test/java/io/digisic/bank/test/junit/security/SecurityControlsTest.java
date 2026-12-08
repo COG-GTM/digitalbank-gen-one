@@ -118,6 +118,22 @@ public class SecurityControlsTest {
 	}
 
 	@Test
+	public void ajaxPostAfterSessionTimeoutIsForbidden() throws Exception {
+		mvc.perform(post("/account/xfer-between").header("X-Requested-With", "XMLHttpRequest")
+				.with(request -> { request.setRequestedSessionId("timed-out"); request.setRequestedSessionIdValid(false); return request; }))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	public void logoutAfterSessionTimeoutRevokesRememberMe() throws Exception {
+		Cookie rememberMe = rememberMeLogin();
+		mvc.perform(post("/logout").cookie(rememberMe)
+				.with(request -> { request.setRequestedSessionId("timed-out"); request.setRequestedSessionIdValid(false); return request; }))
+			.andExpect(redirectedUrl("/login?logout"));
+		mvc.perform(get("/home").cookie(rememberMe)).andExpect(redirectedUrlPattern("**/login"));
+	}
+
+	@Test
 	public void passwordChangePostWithoutCsrfTokenIsForbidden() throws Exception {
 		mvc.perform(post("/user/password").with(user(CUSTOMER).roles("USER", "API"))
 				.param("currentPassword", SEED_PASSWORD).param("newPassword", "Attacker123!"))
@@ -219,6 +235,13 @@ public class SecurityControlsTest {
 	}
 
 	// ---- KB-IA-05 remember-me and concurrent sessions ----
+
+	private Cookie rememberMeLogin() throws Exception {
+		return mvc.perform(post("/login").with(csrf())
+				.param("username", "nsmith@demo.io").param("password", SEED_PASSWORD).param("remember-me", "on"))
+			.andExpect(redirectedUrl("/home"))
+			.andReturn().getResponse().getCookie("remember-me");
+	}
 
 	@Test
 	public void rememberMeCookieIsARandomSecureToken() throws Exception {
