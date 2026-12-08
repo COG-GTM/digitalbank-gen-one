@@ -26,7 +26,7 @@
 		<!-- CVSS score (0-10) at or above which dependency-check fails the build; 11 = report only -->
 		<failBuildOnCVSS>11</failBuildOnCVSS>
 		<!-- serenity-rest-assured 2.0.x calls the 5-argument ResponsePrinter.print removed in rest-assured 4.x (Boot 2.7 manages 4.5.1) -->
-		<rest-assured.version>3.3.0</rest-assured.version>
+		<serenity.rest-assured.version>3.3.0</serenity.rest-assured.version>
 		<serenity.version>2.0.69</serenity.version>
 		<serenity.maven.version>2.0.69</serenity.maven.version>
 		<serenity.spring.version>2.0.69</serenity.spring.version>
@@ -55,6 +55,26 @@
 				<artifactId>snakeyaml</artifactId>
 				<version>${snakeyaml.version}</version>
 				<classifier>android</classifier>
+			</dependency>
+			<dependency>
+				<groupId>io.rest-assured</groupId>
+				<artifactId>rest-assured</artifactId>
+				<version>${serenity.rest-assured.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.rest-assured</groupId>
+				<artifactId>rest-assured-common</artifactId>
+				<version>${serenity.rest-assured.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.rest-assured</groupId>
+				<artifactId>json-path</artifactId>
+				<version>${serenity.rest-assured.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.rest-assured</groupId>
+				<artifactId>xml-path</artifactId>
+				<version>${serenity.rest-assured.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
