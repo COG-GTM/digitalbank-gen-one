@@ -94,9 +94,9 @@ The commits that introduce these controls predate the signed-commit rule. Enable
 this order so the rollout PR itself can merge:
 
 1. Create the owner teams, then apply the branch protection above **without**
-   `required_signatures`. GitHub reads `CODEOWNERS` and the CI workflow from `master`, where they do
-   not exist yet, so a `@COG-GTM/kestrel-security` member must explicitly approve the control
-   rollout PR (GitHub cannot request it automatically) before it is merged.
+   `required_signatures`. GitHub reads `CODEOWNERS` from `master`, where it does not exist yet (the
+   CI workflow does run on the rollout PR, from its merge ref), so a `@COG-GTM/kestrel-security`
+   member must explicitly approve the control rollout PR (GitHub cannot request it automatically) before it is merged.
 2. Once the rollout PR is on `master`, enable "Require signed commits" (the `required_signatures`
    call). From that point every new PR commit must be signed.
 3. Then add the organisation ruleset that requires `.github/workflows/ci.yml` from `master` (see
