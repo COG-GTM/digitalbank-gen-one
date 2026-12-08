@@ -15,9 +15,11 @@ Digital Bank is a sample application that was developed for exploratory purposes
 
 ## Executing Tests
 
-* JUnit Tests - Execute "mvn clean verify" (JUnit and Spring Boot tests only; CodeSV-based `junit/search` tests are excluded)
-* Serenity BDD Acceptance Tests - Execute "mvn clean verify -Pacceptance" (starts the app and requires a local browser)
-* OWASP dependency-check report - Execute "mvn verify -Pdependency-check" (set `NVD_API_KEY`; fail threshold via `-DfailBuildOnCVSS=7`)
+Run Maven against `bank/pom.xml` (or `credit/pom.xml`): the root reactor lists a `test` module that is not in this repository.
+
+* JUnit Tests - Execute "mvn -f bank/pom.xml clean verify" (JUnit and Spring Boot tests only; CodeSV-based `junit/search` tests are excluded)
+* Serenity BDD Acceptance Tests - Execute "mvn -f bank/pom.xml clean verify -Pacceptance" (starts the app and requires a local browser)
+* OWASP dependency-check report - Execute "mvn -f bank/pom.xml verify -Pdependency-check" (or `-f credit/pom.xml`) (set `NVD_API_KEY`; fail threshold via `-DfailBuildOnCVSS=7`)
   * Serenity BDD tests use Cucumber Feature file definitions. 
     * UI Tests are executed using the Selenium Java framework.
     * API Test are executed using the Rest Assured Java framework.
