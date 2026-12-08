@@ -17,7 +17,9 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.SpringVersion;
 import org.springframework.security.core.SpringSecurityCoreVersion;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import io.digisic.bank.config.MultiHttpSecurityConfig;
 import io.restassured.filter.log.LogDetail;
 import io.restassured.internal.print.ResponsePrinter;
 import io.restassured.response.ResponseBody;
@@ -43,6 +45,16 @@ class ThirdPartyComponentVersionsTest {
 	void serenityRestAssuredReporterIsBinaryCompatible() throws Exception {
 		assertThat(ResponsePrinter.class.getMethod("print", ResponseOptions.class, ResponseBody.class,
 				PrintStream.class, LogDetail.class, boolean.class)).isNotNull();
+	}
+
+	@Test
+	void passwordsLongerThan72BytesAreNotTruncated() {
+		BCryptPasswordEncoder encoder = MultiHttpSecurityConfig.encoder();
+		String prefix = "Kestrel1".repeat(9);
+		String hash = encoder.encode(prefix);
+		assertThat(encoder.matches(prefix, hash)).isTrue();
+		assertThat(encoder.matches(prefix + "x", hash)).isFalse();
+		assertThatThrownBy(() -> encoder.encode(prefix + "x")).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test

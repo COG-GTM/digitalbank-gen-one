@@ -1,5 +1,7 @@
 package io.digisic.bank.config;
 
+import java.nio.charset.StandardCharsets;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,9 +62,27 @@ public class MultiHttpSecurityConfig {
 	    return new HttpSessionEventPublisher();
 	}
   
+	/*
+	 * BCrypt only uses the first 72 bytes of a password; reject longer ones
+	 * (CVE-2025-22228 has no OSS Spring Security 5.8 fix).
+	 */
 	@Bean
 	public static BCryptPasswordEncoder encoder() {
-		return new BCryptPasswordEncoder();
+		return new BCryptPasswordEncoder() {
+			@Override
+			public String encode(CharSequence rawPassword) {
+				if (rawPassword != null && rawPassword.toString().getBytes(StandardCharsets.UTF_8).length > 72) {
+					throw new IllegalArgumentException("password cannot be more than 72 bytes");
+				}
+				return super.encode(rawPassword);
+			}
+
+			@Override
+			public boolean matches(CharSequence rawPassword, String encodedPassword) {
+				return (rawPassword == null || rawPassword.toString().getBytes(StandardCharsets.UTF_8).length <= 72)
+						&& super.matches(rawPassword, encodedPassword);
+			}
+		};
 	}
 		
 	@Configuration
