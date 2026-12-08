@@ -285,6 +285,13 @@ public class SecurityControlsTest {
 	}
 
 	@Test
+	public void passwordChangeRevokesRememberMe() throws Exception {
+		Cookie rememberMe = rememberMeLogin();
+		userService.changePassword(userService.findByUsername("nsmith@demo.io"), SEED_PASSWORD);
+		mvc.perform(get("/home").cookie(rememberMe)).andExpect(redirectedUrlPattern("**/login"));
+	}
+
+	@Test
 	public void concurrentSessionsPerUserAreLimited() throws Exception {
 		// application.properties: io.digisic.max.sessions=3 (admin@demo.io is not used by other tests).
 		// A new sign-in expires the oldest session rather than locking the owner out.

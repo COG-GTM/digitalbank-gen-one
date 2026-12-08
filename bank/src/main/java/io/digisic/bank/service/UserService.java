@@ -15,6 +15,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +42,9 @@ public class UserService {
   
 	@Autowired
 	private UserRepository userRepository;
+	
+	@Autowired
+	private PersistentTokenRepository rememberMeTokens;
   
 	@Autowired
 	private RoleRepository roleRepository;
@@ -244,6 +248,9 @@ public class UserService {
 		user.setPassword(encoder.encode(newPassword));
 		
 		userRepository.save(user);
+		
+		// Remember-me cookies issued under the old password stop working
+		rememberMeTokens.removeUserTokens(user.getUsername());
 		
 		LOG.debug("Change Password: Password Changed.");
 		
