@@ -8,7 +8,7 @@ Ticket:
 ## Change risk
 - [ ] Low — no impact on authentication, authorisation, payments, customer data or configuration
 - [ ] Medium — touches business logic, data model or dependencies
-- [ ] High — touches security controls, secrets/TLS, customer data handling, or production configuration (needs two independent approvals before merge)
+- [ ] High — touches security controls, secrets/TLS, customer data handling, or production configuration
 
 Affected areas / controls:
 
@@ -31,4 +31,4 @@ Rollback steps:
 - [ ] Code-owner review requested for security-sensitive paths
 
 ## Segregation of duties
-- [ ] Author is not the approver; at least one independent approval before merge
+- [ ] Author is not the approver; two independent approvals before merge

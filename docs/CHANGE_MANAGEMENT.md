@@ -35,7 +35,7 @@ and record the change in the change log. Until this is done, KB-CM-01 remains **
 | Setting | Required value |
 |---|---|
 | Require a pull request before merging | On |
-| Required approving reviews | **≥ 1** (GitHub enforces one count for every PR; the second approval for High-risk changes is enforced by the merge procedure in section 4, step 4) |
+| Required approving reviews | **2** for every PR (GitHub applies one count to all PRs, so the two-approval rule for High-risk changes is enforced by requiring two everywhere) |
 | Dismiss stale approvals when new commits are pushed | On |
 | Require review from Code Owners | On |
 | Require approval of the most recent reviewable push | On (author cannot self-approve their last push) |
@@ -57,7 +57,7 @@ gh api -X PUT repos/<owner>/<repo>/branches/master/protection --input - <<'JSON'
   "required_status_checks": { "strict": true, "checks": [{ "context": "build-and-test", "app_id": 15368 }] },
   "enforce_admins": true,
   "required_pull_request_reviews": {
-    "required_approving_review_count": 1,
+    "required_approving_review_count": 2,
     "require_code_owner_reviews": true,
     "dismiss_stale_reviews": true,
     "require_last_push_approval": true
@@ -111,7 +111,7 @@ this order so the rollout PR itself can merge:
 1. Raise a ticket (risk-rated) and branch from `master`.
 2. Open a pull request using the template; complete every section.
 3. `CI / build-and-test` must pass on the final commit.
-4. At least one independent reviewer approves; code owners approve owned paths. A PR rated **High** risk in the template needs **two** independent approvals: whoever merges must confirm two approvals on the final commit and must not merge on one, even though GitHub's count allows it.
+4. Two independent reviewers approve (enforced by branch protection); code owners approve owned paths.
 5. Merge via the pull request with **Create a merge commit** (no direct pushes to `master`). With "Require signed commits" on, GitHub lets only the PR author use Squash and merge, and Rebase and merge produces unsigned commits. A merge commit is signed by GitHub, and any maintainer with merge rights can create one, so it is the standard method. Disable "Allow rebase merging". Squash stays enabled for authors merging their own approved PRs. Every commit on the PR branch must itself be signed.
 6. Rollback through the same PR process: `git revert -m 1 <merge-commit>` (keep the `master` parent) for a merge commit, or `git revert <squash-commit>` for an author's squash merge.
 7. Dependabot PRs follow the same rule: Dependabot signs its commits, so a maintainer merges an
