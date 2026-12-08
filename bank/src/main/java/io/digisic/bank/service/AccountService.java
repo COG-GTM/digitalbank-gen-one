@@ -14,6 +14,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.digisic.bank.audit.AuditEventType;
+import io.digisic.bank.audit.AuditOutcome;
+import io.digisic.bank.audit.AuditService;
 import io.digisic.bank.model.Account;
 import io.digisic.bank.model.AccountStanding;
 import io.digisic.bank.model.AccountTransaction;
@@ -41,6 +44,9 @@ public class AccountService {
 	
 	@Autowired
 	private AccountRepository accountRepository;
+	
+	@Autowired
+	private AuditService auditService;
 	
 	@Autowired
 	private AccountTypeRepository accountTypeRepository;
@@ -377,6 +383,21 @@ public class AccountService {
 	 */
 	public void creditTransaction(Account account, AccountTransaction accountTransaction) {
 		
+		BigDecimal amount = accountTransaction.getAmount();
+		Account credited;
+		try {
+			credited = applyCredit(account, accountTransaction);
+		} catch (RuntimeException e) {
+			auditService.record(AuditEventType.DEPOSIT, AuditOutcome.FAILURE, 
+					"accountId=" + account.getId(), amount, "error=" + e.getClass().getSimpleName());
+			throw e;
+		}
+		auditService.record(AuditEventType.DEPOSIT, AuditOutcome.SUCCESS, 
+				String.valueOf(credited.getAccountNumber()), amount, null);
+	}
+	
+	private Account applyCredit(Account account, AccountTransaction accountTransaction) {
+		
 		LOG.debug("Credit Transaction to Account:");
 		
 		account = this.getAccountById(account.getId());
@@ -416,6 +437,7 @@ public class AccountService {
 		LOG.debug("Credit Transaction to Account: New Number of Transactions: ->" + atl.size());
 		LOG.debug("Credit Transaction to Account: Account Updated.");
 		
+		return account;
 	}
 	
 	/*
@@ -433,6 +455,21 @@ public class AccountService {
 	 * 		- Transaction Description
 	 */
 	public void debitTransaction(Account account, AccountTransaction accountTransaction) {
+		
+		BigDecimal amount = accountTransaction.getAmount();
+		Account debited;
+		try {
+			debited = applyDebit(account, accountTransaction);
+		} catch (RuntimeException e) {
+			auditService.record(AuditEventType.WITHDRAWAL, AuditOutcome.FAILURE, 
+					"accountId=" + account.getId(), amount, "error=" + e.getClass().getSimpleName());
+			throw e;
+		}
+		auditService.record(AuditEventType.WITHDRAWAL, AuditOutcome.SUCCESS, 
+				String.valueOf(debited.getAccountNumber()), amount, null);
+	}
+	
+	private Account applyDebit(Account account, AccountTransaction accountTransaction) {
 		
 		LOG.debug("Debit Transaction from Account:");
 		
@@ -487,6 +524,7 @@ public class AccountService {
 		
 		LOG.debug("Debit Transaction from Account: Account Updated.");
 		
+		return account;
 	}
 	
 	/*
@@ -498,6 +536,22 @@ public class AccountService {
 	 */
 	public void transfer(Account fromAccount, Account toAccount, AccountTransaction accountTransaction) {
 		
+		BigDecimal amount = accountTransaction.getAmount();
+		try {
+			applyTransfer(fromAccount, toAccount, accountTransaction);
+		} catch (RuntimeException e) {
+			auditService.record(AuditEventType.TRANSFER, AuditOutcome.FAILURE, 
+					"accountId=" + fromAccount.getId(), amount, 
+					"toAccountId=" + toAccount.getId() + " error=" + e.getClass().getSimpleName());
+			throw e;
+		}
+		auditService.record(AuditEventType.TRANSFER, AuditOutcome.SUCCESS, 
+				String.valueOf(fromAccount.getAccountNumber()), amount, 
+				"toAccount=" + toAccount.getAccountNumber());
+	}
+	
+	private void applyTransfer(Account fromAccount, Account toAccount, AccountTransaction accountTransaction) {
+		
 		LOG.debug("Transfer Between Accounts:");
 		
 		// From Transaction
@@ -507,7 +561,7 @@ public class AccountService {
 		fromAt.setTransactionDate(accountTransaction.getTransactionDate());
 		fromAt.setDescription("Transfer to Account (" + toAccount.getAccountNumber() + ")");
 		fromAt.setTransactionType(transactionTypeRepository.findByCode(Constants.ACCT_TRAN_TYPE_XFER_CODE));
-		debitTransaction(fromAccount, fromAt);
+		applyDebit(fromAccount, fromAt);
 		
 		// To Transaction
 		toAccount = this.getAccountById(toAccount.getId());
@@ -516,7 +570,7 @@ public class AccountService {
 		toAt.setTransactionDate(accountTransaction.getTransactionDate());
 		toAt.setDescription("Transfer from Account (" + fromAccount.getAccountNumber() + ")");
 		toAt.setTransactionType(transactionTypeRepository.findByCode(Constants.ACCT_TRAN_TYPE_XFER_CODE));		
-		creditTransaction(toAccount, toAt);
+		applyCredit(toAccount, toAt);
 		
 		LOG.debug("Transfer Between Accounts: Accounts Updated.");
 	}

@@ -18,6 +18,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.digisic.bank.audit.AuditEventType;
+import io.digisic.bank.audit.AuditOutcome;
+import io.digisic.bank.audit.AuditService;
 import io.digisic.bank.exception.RestInvalidArguementException;
 import io.digisic.bank.model.Notification;
 import io.digisic.bank.model.UserProfile;
@@ -60,6 +63,9 @@ public class UserService {
 	@Autowired
 	private BCryptPasswordEncoder encoder;
 	
+	@Autowired
+	private AuditService auditService;
+	
 	
 	/*
 	 * Rest API Authentication service
@@ -79,7 +85,9 @@ public class UserService {
 				roles.add(r.getRole());
 			}
 			
-		    return jwtTokenProvider.createToken(username, roles);
+		    String token = jwtTokenProvider.createToken(username, roles);
+		    auditService.record(AuditEventType.API_TOKEN_ISSUED, AuditOutcome.SUCCESS, username, username, null, null);
+		    return token;
 		
 		} catch (AuthenticationException e) {
 		      
@@ -244,6 +252,8 @@ public class UserService {
 		user.setPassword(encoder.encode(newPassword));
 		
 		userRepository.save(user);
+		
+		auditService.record(AuditEventType.PASSWORD_CHANGE, AuditOutcome.SUCCESS, user.getUsername(), null, null);
 		
 		LOG.debug("Change Password: Password Changed.");
 		

@@ -24,6 +24,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
+import io.digisic.bank.audit.AuditEventType;
+import io.digisic.bank.audit.AuditOutcome;
+import io.digisic.bank.audit.AuditService;
 import io.digisic.bank.exception.RestNotAcceptableException;
 import io.digisic.bank.model.UserProfile;
 import io.digisic.bank.model.security.Users;
@@ -49,6 +52,9 @@ public class UserController extends CommonController{
 	
 	@Autowired
 	AccountService accountService;
+	
+	@Autowired
+	AuditService auditService;
 	
 	
 	/*
@@ -263,6 +269,7 @@ public class UserController extends CommonController{
 		
 		// Add Role
 		userService.addRole(user, selRole);
+		auditService.record(AuditEventType.ADMIN_ROLE_ADD, AuditOutcome.SUCCESS, user.getUsername(), null, "role=" + selRole);
 		
 		return ResponseEntity.ok(user.getAuthorities());
 	}
@@ -292,6 +299,7 @@ public class UserController extends CommonController{
 		
 		// Delete Role
 		userService.removeRole(user, selRole);
+		auditService.record(AuditEventType.ADMIN_ROLE_REMOVE, AuditOutcome.SUCCESS, user.getUsername(), null, "role=" + selRole);
 		
 		return ResponseEntity.ok(user.getAuthorities());
 	}
@@ -310,6 +318,7 @@ public class UserController extends CommonController{
 			
 			// Check to see if the new password is the same as the old password
 			if (userService.passwordMatches(authUser, changePassword.getNewPassword())) {
+				auditService.record(AuditEventType.PASSWORD_CHANGE, AuditOutcome.FAILURE, authUser.getUsername(), null, "reason=SAME_AS_CURRENT");
 				throw new RestNotAcceptableException (Messages.USER_PASSWORD_SAME);
 			}
 			
@@ -317,6 +326,7 @@ public class UserController extends CommonController{
 			userService.changePassword(authUser, changePassword.getNewPassword());
 		} else {
 			// They did not provide the correct current password in the request
+			auditService.record(AuditEventType.PASSWORD_CHANGE, AuditOutcome.FAILURE, authUser.getUsername(), null, "reason=CURRENT_PASSWORD_MISMATCH");
 			throw new RestNotAcceptableException (Messages.USER_PASSWORD_NO_MATCH);
 		}
 		
@@ -348,7 +358,9 @@ public class UserController extends CommonController{
 	public ResponseEntity<?> setUserEnabled(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
 	         								@RequestParam(required=true) boolean enabled) {
 
-		userService.enableUser(getUserById(id), enabled);
+		Users user = getUserById(id);
+		userService.enableUser(user, enabled);
+		auditService.record(AuditEventType.ADMIN_ENABLE_CHANGE, AuditOutcome.SUCCESS, user.getUsername(), null, "enabled=" + enabled);
 		return ResponseEntity.noContent().build();
 	}
 	
@@ -361,7 +373,9 @@ public class UserController extends CommonController{
 	public ResponseEntity<?> setUserUnlocked(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
 	         								@RequestParam(required=true) boolean unlock) {
 
-		userService.unlockUser(getUserById(id), unlock);
+		Users user = getUserById(id);
+		userService.unlockUser(user, unlock);
+		auditService.record(AuditEventType.ADMIN_LOCK_CHANGE, AuditOutcome.SUCCESS, user.getUsername(), null, "unlocked=" + unlock);
 		return ResponseEntity.noContent().build();
 	}
 	
@@ -374,7 +388,9 @@ public class UserController extends CommonController{
 	public ResponseEntity<?> setUserUnexpired(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
 	         								 @RequestParam(required=true) boolean unexpire) {
 
-		userService.unexpireUser(getUserById(id), unexpire);
+		Users user = getUserById(id);
+		userService.unexpireUser(user, unexpire);
+		auditService.record(AuditEventType.ADMIN_EXPIRY_CHANGE, AuditOutcome.SUCCESS, user.getUsername(), null, "accountNonExpired=" + unexpire);
 		return ResponseEntity.noContent().build();
 	}
 	
@@ -387,7 +403,9 @@ public class UserController extends CommonController{
 	public ResponseEntity<?> setPasswordUnexpired(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
 	         								      @RequestParam(required=true) boolean unexpire) {
 
-		userService.unexpirePassword(getUserById(id), unexpire);
+		Users user = getUserById(id);
+		userService.unexpirePassword(user, unexpire);
+		auditService.record(AuditEventType.ADMIN_EXPIRY_CHANGE, AuditOutcome.SUCCESS, user.getUsername(), null, "credentialsNonExpired=" + unexpire);
 		return ResponseEntity.noContent().build();
 	}
 	

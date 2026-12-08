@@ -18,6 +18,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import io.digisic.bank.audit.AuditSecurityEventListener;
 import io.digisic.bank.security.JwtTokenFilterConfigurer;
 import io.digisic.bank.security.JwtTokenProvider;
 import io.digisic.bank.service.UserSecurityService;
@@ -107,6 +108,9 @@ public class MultiHttpSecurityConfig {
 		@Value("${io.digisic.max.sessions}")
 		private String propMaxSessions;
 		
+		@Autowired
+		private AuditSecurityEventListener auditSecurityEventListener;
+		
 		@Override
         protected void configure(HttpSecurity http) throws Exception {
 			
@@ -129,6 +133,7 @@ public class MultiHttpSecurityConfig {
 					.loginPage(Constants.URI_LOGIN).permitAll()
 					.and()
 				.logout()
+					.addLogoutHandler(auditSecurityEventListener)
 					.logoutRequestMatcher(new AntPathRequestMatcher(Constants.URI_LOGOUT))
 					.logoutSuccessUrl(Constants.URI_LOGOUT_SUCC)
 					.deleteCookies(Constants.COO_JSESSION_ID).permitAll()

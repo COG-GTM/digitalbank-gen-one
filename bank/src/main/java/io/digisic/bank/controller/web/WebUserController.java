@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import io.digisic.bank.audit.AuditEventType;
+import io.digisic.bank.audit.AuditOutcome;
+import io.digisic.bank.audit.AuditService;
 import io.digisic.bank.model.UserProfile;
 import io.digisic.bank.model.security.Users;
 import io.digisic.bank.service.AccountService;
@@ -35,6 +38,9 @@ public class WebUserController extends WebCommonController {
 	
 	@Autowired
 	private SampleDataService sampleDataService;
+	
+	@Autowired
+	private AuditService auditService;
 		
 
 	@GetMapping(Constants.URI_USR_PASSWORD)
@@ -73,6 +79,7 @@ public class WebUserController extends WebCommonController {
 				
 				LOG.debug("Change Password: New Password is the same as the current password.");
 				
+				auditService.record(AuditEventType.PASSWORD_CHANGE, AuditOutcome.FAILURE, user.getUsername(), null, "reason=SAME_AS_CURRENT");
 				model.addAttribute(MODEL_ATT_ERROR_MSG, Messages.USER_PASSWORD_SAME);
 				
 			} else {
@@ -90,6 +97,7 @@ public class WebUserController extends WebCommonController {
 			LOG.debug("Change Password: Current Password is NOT correct.");
 			
 			// old password not correct, throw error
+			auditService.record(AuditEventType.PASSWORD_CHANGE, AuditOutcome.FAILURE, user.getUsername(), null, "reason=CURRENT_PASSWORD_MISMATCH");
 			model.addAttribute(MODEL_ATT_ERROR_MSG, Messages.USER_PASSWORD_NO_MATCH);
 			
 		}
