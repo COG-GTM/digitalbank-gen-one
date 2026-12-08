@@ -1,6 +1,7 @@
 package io.digisic.bank.controller;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import javax.validation.Valid;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
@@ -71,12 +72,7 @@ public class AccountController extends CommonController {
 		Users authUser = getAuthenticatedUser();
 		Account account = getAccountById(id);
 		
-		// If this is not an ADMIN user, then make sure the account belongs to the user
-		if (!hasRole(authUser, Role.ROLE_ADMIN)) {
-			if (!(account.getOwner().getId() == authUser.getId() || account.getCoowner().getId() == authUser.getId())) {
-				throw new RestForbiddenException(Messages.ACCESS_FORBIDDEN);
-			}
-		}
+		checkAccountAccess(authUser, account);
 		
 		return ResponseEntity.ok(account);
 	}
@@ -285,12 +281,7 @@ public class AccountController extends CommonController {
 		Users authUser = getAuthenticatedUser();
 		Account account = getAccountById(id);
 		
-		// If this is not an ADMIN user, then make sure the account belongs to the user
-		if (!hasRole(authUser, Role.ROLE_ADMIN)) {
-			if (!(account.getOwner().getId() == authUser.getId() || account.getCoowner().getId() == authUser.getId())) {
-				throw new RestForbiddenException(Messages.ACCESS_FORBIDDEN);
-			}
-		}
+		checkAccountAccess(authUser, account);
 		
 		account.setName(newName);
 
@@ -309,12 +300,7 @@ public class AccountController extends CommonController {
 		Users authUser = getAuthenticatedUser();
 		Account account = getAccountById(id);
 		
-		// If this is not an ADMIN user, then make sure the account belongs to the user
-		if (!hasRole(authUser, Role.ROLE_ADMIN)) {
-			if (!(account.getOwner().getId() == authUser.getId() || account.getCoowner().getId() == authUser.getId())) {
-				throw new RestForbiddenException(Messages.ACCESS_FORBIDDEN);
-			}
-		}
+		checkAccountAccess(authUser, account);
 		
 		return ResponseEntity.ok(account.getAcountTransactionList());
 	}
@@ -333,12 +319,7 @@ public class AccountController extends CommonController {
 		Users authUser = getAuthenticatedUser();
 		Account account = getAccountById(id);
 		
-		// If this is not an ADMIN user, then make sure the account belongs to the user
-		if (!hasRole(authUser, Role.ROLE_ADMIN)) {
-			if (!(account.getOwner().getId() == authUser.getId() || account.getCoowner().getId() == authUser.getId())) {
-				throw new RestForbiddenException(Messages.ACCESS_FORBIDDEN);
-			}
-		}
+		checkAccountAccess(authUser, account);
 		
 		AccountTransaction transaction = new AccountTransaction();
 		TransactionType transactionType = accountService.getTransactionTypeByCode(newTransaction.getTransactionTypeCode());
@@ -424,16 +405,43 @@ public class AccountController extends CommonController {
 		AccountTransaction transaction = new AccountTransaction();
 		transaction.setAmount(transfer.getAmount());
 		
-		// If this is not an ADMIN user, then make sure the account belongs to the user
-		if (!hasRole(authUser, Role.ROLE_ADMIN)) {
-			if (!(fromAccount.getOwner().getId() == authUser.getId() || fromAccount.getCoowner().getId() == authUser.getId())) {
-				throw new RestForbiddenException(Messages.ACCESS_FORBIDDEN);
-			}
+		checkAccountAccess(authUser, fromAccount);
+		
+		if (Objects.equals(fromAccount.getId(), toAccount.getId())) {
+			throw new RestBadRequestException("Can not transfer from and to the same account.");
+		}
+		
+		// check that amount is not greater than available
+		BigDecimal maxAvailable = fromAccount.getCurrentBalance().add(fromAccount.getAccountType().getOverdraftLimit());
+		
+		if (transaction.getAmount().compareTo(maxAvailable) > 0) {
+			throw new RestNotAcceptableException ("The transfer amount ($" 
+												  + transaction.getAmount()
+												  + ") is greater than the available balance ($"
+												  + fromAccount.getCurrentBalance() + ") and overdraft limit ($"
+												  + fromAccount.getAccountType().getOverdraftLimit() + ").");
 		}
 		
 		accountService.transfer(fromAccount, toAccount, transaction);
 		
 		return ResponseEntity.ok(accountService.getLastTwoAccountTransactions(fromAccount));
+	}
+	
+	/*
+	 * Non-ADMIN users may only access accounts they own or co-own
+	 */
+	private void checkAccountAccess(Users authUser, Account account) {
+		
+		if (hasRole(authUser, Role.ROLE_ADMIN)) {
+			return;
+		}
+		
+		boolean isOwner = account.getOwner() != null && Objects.equals(account.getOwner().getId(), authUser.getId());
+		boolean isCoowner = account.getCoowner() != null && Objects.equals(account.getCoowner().getId(), authUser.getId());
+		
+		if (!isOwner && !isCoowner) {
+			throw new RestForbiddenException(Messages.ACCESS_FORBIDDEN);
+		}
 	}
 	
 	/*
@@ -538,6 +546,7 @@ public class AccountController extends CommonController {
 		@NotNull (message="To Account is required")
 		private Long toAccountId;
 		
+		@NotNull (message=Messages.ACCT_TRAN_AMT_REQ)
 		@Positive (message=Messages.ACCT_TRAN_AMT_POSITIVE)
 		private BigDecimal amount;
 

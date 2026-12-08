@@ -5,9 +5,14 @@ import java.security.Principal;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+
+import javax.servlet.http.HttpServletResponse;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -38,6 +43,8 @@ public class WebAccountController extends WebCommonController {
 	
 	@Autowired
 	private UserService userService;
+	
+	private static final String MSG_ACCT_ACCESS_DENIED = "The selected account is not available. You can only access accounts you own or co-own.";
 	
 		
 	@GetMapping(Constants.URI_CHK_ADD)
@@ -196,10 +203,12 @@ public class WebAccountController extends WebCommonController {
 										  @RequestParam Long id, 
 										  @RequestParam String newName){
 		
-		Account account = accountService.getAccountById(id);
+		Account account = findOwnedAccount(id, userService.findByUsername(principal.getName()));
 		
-		if (account == null)
-			return (ResponseEntity<?>) ResponseEntity.notFound();
+		if (account == null) {
+			LOG.warn("Account Update: Access denied to account id " + id + " for user " + principal.getName());
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+		}
 		
 		account.setName(newName);
 		
@@ -351,7 +360,8 @@ public class WebAccountController extends WebCommonController {
 	@PostMapping(Constants.URI_DEPOSIT)
 	public String deposit (Principal principal, Model model,
 			                @ModelAttribute(MODEL_ATT_ACCOUNT) Account account,
-			                @ModelAttribute(MODEL_ATT_ACCT_TRANS) AccountTransaction accountTransaction) {
+			                @ModelAttribute(MODEL_ATT_ACCT_TRANS) AccountTransaction accountTransaction,
+			                HttpServletResponse response) {
 		
 		// Set Display Defaults
 		setDisplayDefaults(principal, model);
@@ -359,18 +369,28 @@ public class WebAccountController extends WebCommonController {
 		LOG.debug("Deposit: Account ID: -> " + account.getId());
 		LOG.debug("Deposit: Amount: -> " + accountTransaction.getAmount());
 		
-		// get full object from partial object
-		account = accountService.getAccountById(account.getId());
-		
 		Users user = userService.findByUsername(principal.getName());
 		
-		// Check amount is greater than zero
-		if (accountTransaction.getAmount().signum() != 1) {
+		// get full object from partial object, only if owned or co-owned by the user
+		Long requestedId = account.getId();
+		account = findOwnedAccount(requestedId, user);
+		
+		boolean bForbidden = account == null;
+		
+		// Check account access and amount is greater than zero
+		if (bForbidden || accountTransaction.getAmount().signum() != 1) {
 			
-			// Return error
-			model.addAttribute(MODEL_ATT_ERROR_MSG, "The deposit amount ($" 
-													 + accountTransaction.getAmount()
-													 + ") must be greater than $0.00");
+			if (bForbidden) {
+				LOG.warn("Deposit: Access denied to account id " + requestedId + " for user " + principal.getName());
+				response.setStatus(HttpStatus.FORBIDDEN.value());
+				model.addAttribute(MODEL_ATT_ERROR_MSG, MSG_ACCT_ACCESS_DENIED);
+				account = new Account();
+			} else {
+				// Return error
+				model.addAttribute(MODEL_ATT_ERROR_MSG, "The deposit amount ($" 
+														 + accountTransaction.getAmount()
+														 + ") must be greater than $0.00");
+			}
 			
 			// Get all accounts
 			List<Account> accountList = accountService.getCheckingAccounts(user);
@@ -433,7 +453,8 @@ public class WebAccountController extends WebCommonController {
 	@PostMapping(Constants.URI_WITHDRAW)
 	public String withdraw (Principal principal, Model model,
 							@ModelAttribute(MODEL_ATT_ACCOUNT) Account account,
-							@ModelAttribute(MODEL_ATT_ACCT_TRANS) AccountTransaction accountTransaction) {
+							@ModelAttribute(MODEL_ATT_ACCT_TRANS) AccountTransaction accountTransaction,
+							HttpServletResponse response) {
 		
 		// Set Display Defaults
 		setDisplayDefaults(principal, model);
@@ -441,15 +462,24 @@ public class WebAccountController extends WebCommonController {
 		LOG.debug("Withdraw: Account ID: -> " + account.getId());
 		LOG.debug("Withdraw: Amount: -> " + accountTransaction.getAmount());
 		
-		// get full object from partial object
-		account = accountService.getAccountById(account.getId());
-		
 		boolean bError = false;
 		
 		Users user = userService.findByUsername(principal.getName());
 		
-		// Check amount is greater than zero
-		if (accountTransaction.getAmount().signum() != 1) {
+		// get full object from partial object, only if owned or co-owned by the user
+		Long requestedId = account.getId();
+		account = findOwnedAccount(requestedId, user);
+		
+		if (account == null) {
+			
+			LOG.warn("Withdraw: Access denied to account id " + requestedId + " for user " + principal.getName());
+			response.setStatus(HttpStatus.FORBIDDEN.value());
+			model.addAttribute(MODEL_ATT_ERROR_MSG, MSG_ACCT_ACCESS_DENIED);
+			account = new Account();
+			
+			bError = true;
+			
+		} else if (accountTransaction.getAmount().signum() != 1) {
 			
 			// Return error
 			model.addAttribute(MODEL_ATT_ERROR_MSG, "The withdraw amount ($" 
@@ -544,7 +574,8 @@ public class WebAccountController extends WebCommonController {
 	public String transfer (Principal principal, Model model,
 							@ModelAttribute(MODEL_ATT_FROM_ACCOUNT) Long fromAccount,
 							@ModelAttribute(MODEL_ATT_TO_ACCOUNT) Long toAccount,
-							@ModelAttribute(MODEL_ATT_ACCT_TRANS) AccountTransaction accountTransaction) {
+							@ModelAttribute(MODEL_ATT_ACCT_TRANS) AccountTransaction accountTransaction,
+							HttpServletResponse response) {
 		
 		// Set Display Defaults
 		setDisplayDefaults(principal, model);
@@ -555,12 +586,20 @@ public class WebAccountController extends WebCommonController {
 		
 		boolean bError = false;
 		
-		Account fromAcct = accountService.getAccountById(fromAccount);
-		Account toAcct = accountService.getAccountById(toAccount);
-		
 		Users user = userService.findByUsername(principal.getName());
 		
-		if (fromAcct.getId() != toAcct.getId()) {
+		// Both accounts must be owned or co-owned by the signed in user
+		Account fromAcct = findOwnedAccount(fromAccount, user);
+		Account toAcct = findOwnedAccount(toAccount, user);
+		
+		if (fromAcct == null || toAcct == null) {
+			
+			LOG.warn("Transfer: Access denied (from id " + fromAccount + ", to id " + toAccount + ") for user " + principal.getName());
+			response.setStatus(HttpStatus.FORBIDDEN.value());
+			bError = true;
+			model.addAttribute(MODEL_ATT_ERROR_MSG, MSG_ACCT_ACCESS_DENIED);
+			
+		} else if (!Objects.equals(fromAcct.getId(), toAcct.getId())) {
 			
 			// if balance is not less than transfer amount
 			if (fromAcct.getCurrentBalance().compareTo(accountTransaction.getAmount()) != -1){
@@ -622,5 +661,25 @@ public class WebAccountController extends WebCommonController {
 		
 	}
 	
+	/*
+	 * Returns the account only if it is owned or co-owned by the user, otherwise null
+	 */
+	private Account findOwnedAccount(Long accountId, Users user) {
+		
+		if (accountId == null || user == null) {
+			return null;
+		}
+		
+		Account account = accountService.getAccountById(accountId);
+		
+		if (account == null) {
+			return null;
+		}
+		
+		boolean isOwner = account.getOwner() != null && Objects.equals(account.getOwner().getId(), user.getId());
+		boolean isCoowner = account.getCoowner() != null && Objects.equals(account.getCoowner().getId(), user.getId());
+		
+		return (isOwner || isCoowner) ? account : null;
+	}
 
 }
