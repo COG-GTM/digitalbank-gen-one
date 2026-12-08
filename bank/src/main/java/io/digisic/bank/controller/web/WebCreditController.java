@@ -131,7 +131,7 @@ public class WebCreditController extends WebCommonController {
 
 	}
 	
-	@GetMapping(Constants.URI_CREDIT_DELETE)
+	@PostMapping(Constants.URI_CREDIT_DELETE)
 	public String deleteCreditCard(Principal principal, Model model) {
 		
 		// Set Display Defaults

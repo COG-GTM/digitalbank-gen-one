@@ -283,7 +283,7 @@ public class WebObpController extends WebCommonController {
 
 	}
 	
-	@GetMapping(Constants.URI_OBP_DELETE)
+	@PostMapping(Constants.URI_OBP_DELETE)
 	public String deleteObpLinkedAccount(Principal principal, Model model,
 										@ModelAttribute(MODEL_ATT_ACCT_SEL_SWITCH) Long deleteId) {
 		
@@ -292,9 +292,11 @@ public class WebObpController extends WebCommonController {
 		
 		LOG.debug("OBP Account to Delete = " + deleteId);
 		
+		Users user = userService.findByUsername(principal.getName());
 		LinkedAccount linkedAccount = obpService.getLinkedAccount(deleteId);
 		
-		if (linkedAccount != null)
+		// Customers can only unlink their own external accounts
+		if (linkedAccount != null && user.equals(linkedAccount.getUser()))
 			obpService.deleteLinkedAccount(linkedAccount);
 		    
 		return Constants.DIR_REDIRECT + Constants.VIEW_OBP_VIEW;

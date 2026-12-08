@@ -17,6 +17,7 @@ Digital Bank is a sample application that was developed for exploratory purposes
 
 * JUnit Tests - Execute "mvn clean test"
 * Serenity BDD Acceptance Tests - Execute "mvn clean verify"
+  * Export `IO_DIGISIC_ADMIN_PASSWORD` with the same value as the server under test; the test fixtures sign in as the API Admin user with it.
   * Serenity BDD tests use Cucumber Feature file definitions. 
     * UI Tests are executed using the Selenium Java framework.
     * API Test are executed using the Rest Assured Java framework.
@@ -38,6 +39,7 @@ Digital Bank can be deployed as a single standalone application service or be de
   * (Optional) Copy the digitalbank.properites file into the ${catalina.base}/conf folder. 
     * Use to customize the configuration of the application.
     * The digitalbank.properties file is configured to be a "watched resource" in the deployment context. Any updates to the digitalbank.properties file will automatically trigger Tomcat to recycle the application to pick up the new changes.
+  * Configure an HTTPS connector. Behind a TLS-terminating proxy instead, add Tomcat's `RemoteIpValve` (trusting the proxy's `X-Forwarded-Proto`) so requests are recognised as HTTPS. Sign-in and other web pages redirect plaintext HTTP to HTTPS.
   * Start the Tomcat service.
   * A digitalbank.log file will be created within ${catalina.base}/logs.
 * [Docker Deployment](https://hub.docker.com/r/digisic/digitalbank)
@@ -57,8 +59,7 @@ Digital Bank can be deployed as a single standalone application service or be de
     * jsmith@demo.io/Demo123!
     * nsmith@demo.io/Demo123!
 * Swagger UI @ https://{hostname}:{port}/bank/swagger-ui.html
-  * The API Admin user credentials are as follows:
-    * admin@demo.io/Demo123!
+  * The API Admin user is admin@demo.io. Set its password with `io.digisic.admin.password` (environment variable `IO_DIGISIC_ADMIN_PASSWORD`). It is applied at every start, so rotate it by changing that setting; if unset, a random password is used and the account cannot sign in.
 
 ## Built With
 

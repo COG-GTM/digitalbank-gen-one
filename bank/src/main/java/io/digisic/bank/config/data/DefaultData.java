@@ -1,14 +1,18 @@
 package io.digisic.bank.config.data;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.Ordered;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import com.github.javafaker.Faker;
 
@@ -39,7 +43,10 @@ public class DefaultData implements CommandLineRunner, Ordered {
 	
 	// API Administrator unique details
 	private static String ADMIN_API_USER_EMAIL 	= "admin@demo.io";
-	private static String ADMIN_API_USER_PASS 	= "Demo123!";
+	
+	// Set io.digisic.admin.password (IO_DIGISIC_ADMIN_PASSWORD) before first start; no published default
+	@Value("${io.digisic.admin.password:}")
+	private String adminPassword;
 	
 	@Autowired
 	private RoleRepository roleRepository;
@@ -61,6 +68,9 @@ public class DefaultData implements CommandLineRunner, Ordered {
 	
 	@Autowired
 	private TransactionCategoryRepository categoryRepository;
+	
+	@Autowired
+	private BCryptPasswordEncoder encoder;
 	
 	@Autowired
 	private UserService userService; 
@@ -94,12 +104,20 @@ public class DefaultData implements CommandLineRunner, Ordered {
 		
 		// Create a Default API User
 		// If the default user data does not exist, then create it.
+		String password = adminPassword;
+		if (password == null || password.trim().isEmpty()) {
+			LOG.warn("io.digisic.admin.password not set; " + ADMIN_API_USER_EMAIL + " gets an unknown random password and cannot sign in");
+			byte[] passwordBytes = new byte[24];
+			new SecureRandom().nextBytes(passwordBytes);
+			password = Base64.getUrlEncoder().withoutPadding().encodeToString(passwordBytes);
+		}
+		
 		if (!userService.checkEmailAdressExists(ADMIN_API_USER_EMAIL)) {
 			
 			LOG.info("** Loading Default API Admin User ...");
 			
 			Faker faker = new Faker(new Locale("en-US"));
-			Users user = new Users(ADMIN_API_USER_EMAIL, ADMIN_API_USER_PASS);
+			Users user = new Users(ADMIN_API_USER_EMAIL, password);
 			UserProfile userProfile = new UserProfile();
 			
 			String gender = faker.demographic().sex().substring(0,1);
@@ -131,6 +149,12 @@ public class DefaultData implements CommandLineRunner, Ordered {
 			Role.ROLE_API); userService.addRole(user, Role.ROLE_ADMIN);
 			 
 		
+		}
+		else {
+			// Existing databases drop any earlier (published) seeded password
+			Users admin = userService.findByUsername(ADMIN_API_USER_EMAIL);
+			if (!encoder.matches(password, admin.getPassword()))
+				userService.changePassword(admin, password);
 		}
 		
 		// Load Account Types if they do not exist
