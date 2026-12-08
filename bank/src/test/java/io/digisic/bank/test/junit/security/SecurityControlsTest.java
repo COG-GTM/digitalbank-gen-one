@@ -74,14 +74,6 @@ public class SecurityControlsTest {
 	}
 
 	@Test
-	public void csrfTokenIsNotTiedToServerSession() throws Exception {
-		// No session: simulates a form left open past server.servlet.session.timeout
-		mvc.perform(post("/login").cookie(new Cookie("XSRF-TOKEN", "idle-form-token"))
-				.param("_csrf", "idle-form-token").param("username", CUSTOMER).param("password", SEED_PASSWORD))
-			.andExpect(redirectedUrl("/home"));
-	}
-
-	@Test
 	public void transferPostWithoutCsrfTokenIsForbidden() throws Exception {
 		Long acctId = accountService.getCheckingAccounts(userService.findByUsername(CUSTOMER)).get(0).getId();
 		mvc.perform(post("/account/xfer-between").with(user(CUSTOMER).roles("USER", "API"))

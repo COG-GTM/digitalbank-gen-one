@@ -19,7 +19,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import io.digisic.bank.security.JwtTokenFilterConfigurer;
@@ -150,11 +149,8 @@ public class MultiHttpSecurityConfig {
         	if (devAdminSurfacesPublic)
         		LOG.warn("io.digisic.dev.admin-surfaces-public=true: H2 console, Swagger and /manager are anonymous. Never enable outside local development.");
         	
-        	// Cookie-backed token survives session timeout, so remember-me users can still submit open forms.
         	// The H2 console's own forms cannot carry the Spring Security CSRF token; access is still ADMIN-only
-        	http.csrf()
-        		.csrfTokenRepository(new CookieCsrfTokenRepository())
-        		.ignoringAntMatchers(Constants.URI_H2_CONSOLE);
+        	http.csrf().ignoringAntMatchers(Constants.URI_H2_CONSOLE);
         	
         	http.cors().disable()
 				.authorizeRequests()
