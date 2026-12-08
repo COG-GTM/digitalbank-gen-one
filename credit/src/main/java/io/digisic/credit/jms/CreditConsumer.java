@@ -66,19 +66,16 @@ public class CreditConsumer {
 		} catch (JsonParseException e) {
 			
 			LOG.error("CreditConsumer: Error - Unable to parse application as valid Json.");
-			
-			e.printStackTrace();
+
 			
 		} catch (JsonMappingException e) {
 			
 			LOG.error("CreditConsumer: Error - Unable to map application data to application object.");
-			
-			e.printStackTrace();
+
 		} catch (IOException e) {
 			
 			LOG.error("CreditConsumer: Error - Unable to read application data.");
-			
-			e.printStackTrace();
+
 		}
 		
 		LOG.error("CreditConsumer: Error - Unable to process application.");

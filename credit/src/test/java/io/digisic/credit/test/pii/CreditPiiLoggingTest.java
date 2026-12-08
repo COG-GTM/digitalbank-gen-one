@@ -1,15 +1,21 @@
 package io.digisic.credit.test.pii;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -18,6 +24,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import io.digisic.credit.jms.CreditConsumer;
+import io.digisic.credit.model.ApplicationNumberSeq;
+import io.digisic.credit.model.CreditApplication;
 import io.digisic.credit.model.UserProfile;
 import io.digisic.credit.model.security.Users;
 import io.digisic.credit.repository.UserRepository;
@@ -55,14 +63,28 @@ public class CreditPiiLoggingTest {
 	@Test
 	public void creditApplicationProcessingNeverLogsSsnHashOrContactDetails() throws Exception {
 
+		CreditApplicationService service = mock(CreditApplicationService.class);
+		doAnswer(invocation -> {
+			CreditApplication app = invocation.getArgument(0);
+			ApplicationNumberSeq number = new ApplicationNumberSeq();
+			ReflectionTestUtils.setField(number, "id", 4039L);
+			ReflectionTestUtils.setField(app, "applicationNumber", number);
+			app.setId(1L);
+			app.setApplicationStatus("Approved");
+			app.setApplicationStatusDetails("Approved");
+			return null;
+		}).when(service).submitCreditApplication(any(CreditApplication.class));
 		CreditConsumer consumer = new CreditConsumer();
-		ReflectionTestUtils.setField(consumer, "creditApplicationService", mock(CreditApplicationService.class));
+		ReflectionTestUtils.setField(consumer, "creditApplicationService", service);
 		String application = "{\"ssn\":\"" + SSN + "\",\"address\":\"" + ADDRESS + "\",\"homePhone\":\"" + PHONE + "\"}";
-		try {
-			consumer.recieveCreditApplication(application, "kb-correlation-1");
-		} catch (RuntimeException expected) {
-			// the mocked service does not assign an application id
-		}
+
+		String response = consumer.recieveCreditApplication(application, "kb-correlation-1");
+
+		ArgumentCaptor<CreditApplication> submitted = ArgumentCaptor.forClass(CreditApplication.class);
+		verify(service).submitCreditApplication(submitted.capture());
+		assertThat(submitted.getValue().getSsn()).isEqualTo(SSN);
+		assertThat(submitted.getValue().getCorrelationId()).isEqualTo("kb-correlation-1");
+		assertThat(response).contains("Approved").doesNotContain(SSN);
 
 		assertThat(new UserService().normalizeSSNFormat(SSN_DIGITS)).isEqualTo(SSN);
 
@@ -87,6 +109,30 @@ public class CreditPiiLoggingTest {
 				.noneMatch(l -> l.contains(HASH))
 				.noneMatch(l -> l.contains(ADDRESS))
 				.noneMatch(l -> l.contains(PHONE));
+	}
+
+	@Test
+	public void rejectedApplicationNeverPrintsApplicationText() throws Exception {
+
+		CreditConsumer consumer = new CreditConsumer();
+		ReflectionTestUtils.setField(consumer, "creditApplicationService", mock(CreditApplicationService.class));
+		String malformed = "{\"ssn\":\"" + SSN + "\",\"address\":\"" + ADDRESS + "\",\"homePhone\":" + PHONE + "}";
+
+		PrintStream originalErr = System.err;
+		ByteArrayOutputStream err = new ByteArrayOutputStream();
+		System.setErr(new PrintStream(err, true, "UTF-8"));
+		String response;
+		try {
+			response = consumer.recieveCreditApplication(malformed, "kb-correlation-2");
+		} finally {
+			System.setErr(originalErr);
+		}
+
+		List<String> lines = appender.list.stream().map(ILoggingEvent::getFormattedMessage).collect(Collectors.toList());
+		assertThat(response).contains("ERROR");
+		assertThat(lines).anyMatch(l -> l.contains("Unable to parse application"));
+		assertThat(lines).noneMatch(l -> l.contains(SSN)).noneMatch(l -> l.contains(ADDRESS));
+		assertThat(err.toString("UTF-8")).doesNotContain(SSN).doesNotContain(ADDRESS);
 	}
 
 	@Test
