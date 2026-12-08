@@ -33,7 +33,7 @@ jobs:
             bank/pom.xml
 
       - name: Build and run unit tests
-        run: mvn -B -ntp package -DbuildNumber=${{ github.run_number }} -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false
+        run: mvn -B -ntp package -DbuildNumber=${{ github.run_number }} -DskipUnitTests=false -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false
 
       - name: Fail if any test was skipped
         run: |
