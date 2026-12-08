@@ -1,5 +1,7 @@
 package io.digisic.bank.audit;
 
+import java.io.IOException;
+import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +11,10 @@ import org.springframework.security.authentication.event.AbstractAuthenticationF
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.security.authentication.event.InteractiveAuthenticationSuccessEvent;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
+import org.springframework.security.web.authentication.session.SessionAuthenticationException;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -21,7 +27,10 @@ import io.digisic.bank.util.Constants;
  * and API token requests) and web logouts.
  */
 @Component
-public class AuditSecurityEventListener implements LogoutHandler {
+public class AuditSecurityEventListener implements LogoutHandler, AuthenticationFailureHandler {
+
+	private final AuthenticationFailureHandler loginFailureRedirect =
+			new SimpleUrlAuthenticationFailureHandler(Constants.URI_LOGIN_ERR);
 
 	@Autowired
 	private AuditService auditService;
@@ -56,6 +65,21 @@ public class AuditSecurityEventListener implements LogoutHandler {
 		String username = event.getAuthentication().getName();
 		auditService.record(AuditEventType.LOGIN_FAILURE, AuditOutcome.FAILURE, username, username, null,
 				"channel=" + channel() + " reason=" + event.getException().getClass().getSimpleName());
+	}
+
+	/*
+	 * Web form login failure handler. Logins rejected by the session cap fail after the
+	 * provider has authenticated them, so Spring publishes no failure event for them.
+	 */
+	@Override
+	public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
+			AuthenticationException exception) throws IOException, ServletException {
+		if (exception instanceof SessionAuthenticationException) {
+			String username = request.getParameter("username");
+			auditService.record(AuditEventType.LOGIN_FAILURE, AuditOutcome.FAILURE, username, username, null,
+					"channel=WEB reason=SessionLimit");
+		}
+		loginFailureRedirect.onAuthenticationFailure(request, response, exception);
 	}
 
 	@Override

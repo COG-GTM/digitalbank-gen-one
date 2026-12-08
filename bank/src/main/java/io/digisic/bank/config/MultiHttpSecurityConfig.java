@@ -129,7 +129,7 @@ public class MultiHttpSecurityConfig {
 					.anyRequest().hasRole(Patterns.ROLE_USER)
 					.and()
 				.formLogin()
-					.failureUrl(Constants.URI_LOGIN_ERR)
+					.failureHandler(auditSecurityEventListener)
 					.defaultSuccessUrl(Constants.URI_HOME)
 					.loginPage(Constants.URI_LOGIN).permitAll()
 					.and()
