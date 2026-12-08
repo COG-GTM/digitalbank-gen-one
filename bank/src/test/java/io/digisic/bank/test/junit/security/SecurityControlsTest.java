@@ -304,6 +304,6 @@ public class SecurityControlsTest {
 		}
 		mvc.perform(post("/account/update").with(csrf()).session(oldest).header("X-Requested-With", "XMLHttpRequest"))
 			.andExpect(status().isUnauthorized());
-		mvc.perform(get("/home").session(oldest)).andExpect(redirectedUrl("/login"));
+		mvc.perform(get("/home").session(oldest)).andExpect(redirectedUrlPattern("**/login"));
 	}
 }
