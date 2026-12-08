@@ -146,11 +146,11 @@ public class MultiHttpSecurityConfig {
         	
         	LOG.info("Max Sessions: " + iMaxSessions);
         	
-        	if (devAdminSurfacesPublic) {
+        	if (devAdminSurfacesPublic)
         		LOG.warn("io.digisic.dev.admin-surfaces-public=true: H2 console, Swagger and /manager are anonymous. Never enable outside local development.");
-        		// The H2 console's own forms cannot carry the Spring Security CSRF token
-        		http.csrf().ignoringAntMatchers(Constants.URI_H2_CONSOLE);
-        	}
+        	
+        	// The H2 console's own forms cannot carry the Spring Security CSRF token; access is still ADMIN-only
+        	http.csrf().ignoringAntMatchers(Constants.URI_H2_CONSOLE);
         	
         	http.cors().disable()
 				.authorizeRequests()

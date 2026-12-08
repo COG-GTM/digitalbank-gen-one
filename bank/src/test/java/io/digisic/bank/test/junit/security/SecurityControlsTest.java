@@ -154,6 +154,13 @@ public class SecurityControlsTest {
 	}
 
 	@Test
+	public void adminH2ConsolePostIsNotBlockedByCsrf() throws Exception {
+		int status = mvc.perform(post("/h2-console/login.do").with(user("admin@demo.io").roles("ADMIN")))
+			.andReturn().getResponse().getStatus();
+		assertNotEquals(403, status, "H2's native login form has no Spring CSRF token");
+	}
+
+	@Test
 	public void frameOptionsRestoredToSameOrigin() throws Exception {
 		mvc.perform(get("/login")).andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));
 	}
