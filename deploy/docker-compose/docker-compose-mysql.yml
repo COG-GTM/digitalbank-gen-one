@@ -144,7 +144,7 @@ services:
       SPRING_DATASOURCE_USERNAME: digitaluser
       SPRING_DATASOURCE_PASSWORD: Demo123!
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/digitalbank?useSSL=false&allowPublicKeyRetrieval=true
-      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQL5Dialect
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQL57Dialect
 
     ports:
       - "8080:8080" # HTTP
