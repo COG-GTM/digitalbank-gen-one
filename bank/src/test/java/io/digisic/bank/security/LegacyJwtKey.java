@@ -3,6 +3,7 @@ package io.digisic.bank.security;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Date;
@@ -26,11 +27,16 @@ final class LegacyJwtKey {
 	}
 
 	static byte[] fromGitHistory() throws Exception {
-		Process git = new ProcessBuilder("git", "show", LEGACY_COMMIT_FILE).start();
-		String source = StreamUtils.copyToString(git.getInputStream(), StandardCharsets.UTF_8);
-		git.waitFor();
+		String source = "";
+		try {
+			Process git = new ProcessBuilder("git", "show", LEGACY_COMMIT_FILE).start();
+			source = StreamUtils.copyToString(git.getInputStream(), StandardCharsets.UTF_8);
+			git.waitFor();
+		} catch (IOException noGit) {
+			// git not installed: same as a checkout without history
+		}
 		Matcher m = Pattern.compile("API_SECRET\\s*=\\s*\"([^\"]+)\"").matcher(source);
-		assumeTrue(m.find(), "git history containing " + LEGACY_COMMIT_FILE + " is required (run from a full clone)");
+		assumeTrue(m.find(), "git and history containing " + LEGACY_COMMIT_FILE + " are required (run from a full clone)");
 
 		byte[] key = m.group(1).getBytes(StandardCharsets.UTF_8);
 		StringBuilder hex = new StringBuilder();
