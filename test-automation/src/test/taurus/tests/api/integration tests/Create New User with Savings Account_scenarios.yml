@@ -6,11 +6,14 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
+      - url: '${BASE_URL}/api/v1/auth'
         method: POST
+        body:
+          username: admin@demo.io
+          password: ${IO_DIGISIC_ADMIN_PASSWORD}
         label: 2. Authenticate User
         headers:
-          Content-Type: application/json
+          Content-Type: application/x-www-form-urlencoded
         extract-jsonpath:
           authToken: 'authToken'
         assert:
@@ -74,11 +77,14 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
+      - url: '${BASE_URL}/api/v1/auth'
         method: POST
+        body:
+          username: admin@demo.io
+          password: ${IO_DIGISIC_ADMIN_PASSWORD}
         label: 2. Authenticate User
         headers:
-          Content-Type: application/json
+          Content-Type: application/x-www-form-urlencoded
         extract-jsonpath:
           authToken: 'authToken'
         assert:
@@ -142,11 +148,14 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
+      - url: '${BASE_URL}/api/v1/auth'
         method: POST
+        body:
+          username: admin@demo.io
+          password: ${IO_DIGISIC_ADMIN_PASSWORD}
         label: 2. Authenticate User
         headers:
-          Content-Type: application/json
+          Content-Type: application/x-www-form-urlencoded
         extract-jsonpath:
           authToken: 'authToken'
         assert:
@@ -210,11 +219,14 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
+      - url: '${BASE_URL}/api/v1/auth'
         method: POST
+        body:
+          username: admin@demo.io
+          password: ${IO_DIGISIC_ADMIN_PASSWORD}
         label: 2. Authenticate User
         headers:
-          Content-Type: application/json
+          Content-Type: application/x-www-form-urlencoded
         extract-jsonpath:
           authToken: 'authToken'
         assert:
@@ -278,11 +290,14 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
+      - url: '${BASE_URL}/api/v1/auth'
         method: POST
+        body:
+          username: admin@demo.io
+          password: ${IO_DIGISIC_ADMIN_PASSWORD}
         label: 2. Authenticate User
         headers:
-          Content-Type: application/json
+          Content-Type: application/x-www-form-urlencoded
         extract-jsonpath:
           authToken: 'authToken'
         assert:
@@ -346,11 +361,14 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
+      - url: '${BASE_URL}/api/v1/auth'
         method: POST
+        body:
+          username: admin@demo.io
+          password: ${IO_DIGISIC_ADMIN_PASSWORD}
         label: 2. Authenticate User
         headers:
-          Content-Type: application/json
+          Content-Type: application/x-www-form-urlencoded
         extract-jsonpath:
           authToken: 'authToken'
         assert:
@@ -414,11 +432,14 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
+      - url: '${BASE_URL}/api/v1/auth'
         method: POST
+        body:
+          username: admin@demo.io
+          password: ${IO_DIGISIC_ADMIN_PASSWORD}
         label: 2. Authenticate User
         headers:
-          Content-Type: application/json
+          Content-Type: application/x-www-form-urlencoded
         extract-jsonpath:
           authToken: 'authToken'
         assert:
@@ -482,11 +503,14 @@ scenarios:
     requests:
 
 
-      - url: '${BASE_URL}/api/v1/auth?username=admin@demo.io&password=${IO_DIGISIC_ADMIN_PASSWORD}'
+      - url: '${BASE_URL}/api/v1/auth'
         method: POST
+        body:
+          username: admin@demo.io
+          password: ${IO_DIGISIC_ADMIN_PASSWORD}
         label: 2. Authenticate User
         headers:
-          Content-Type: application/json
+          Content-Type: application/x-www-form-urlencoded
         extract-jsonpath:
           authToken: 'authToken'
         assert:
