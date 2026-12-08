@@ -788,6 +788,9 @@ public class AccountService {
 		
 		// Update Account
 		accountRepository.save(account);
+		
+		auditService.record(AuditEventType.WITHDRAWAL, AuditOutcome.SUCCESS, String.valueOf(account.getAccountNumber()), 
+				overFee.negate(), "overdraftFeeFor=" + offender.getTransactionNumber());
 
 	}
 
