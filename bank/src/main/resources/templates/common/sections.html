@@ -45,7 +45,11 @@
         ( function ( $ ) {
             "use strict";
 
-            jQuery( '#vmap' ).vectorMap( {
+            if ( !$( '#vmap' ).length ) {
+                return;
+            }
+
+            $( '#vmap' ).vectorMap( {
                 map: 'world_en',
                 backgroundColor: null,
                 color: '#ffffff',
