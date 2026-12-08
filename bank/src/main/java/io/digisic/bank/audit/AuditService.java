@@ -4,7 +4,12 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import javax.annotation.PreDestroy;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 import org.slf4j.Logger;
@@ -32,9 +37,10 @@ import com.google.common.hash.Hashing;
  * so only a truncated SHA-256 reference of the session id is stored.
  *
  * SUCCESS events join the caller's transaction, so they commit only if the
- * audited change commits. FAILURE events are written in their own transaction
- * so they survive the rollback of the failed operation. The AUDIT log line for
- * a SUCCESS event is written only once the caller's transaction completes.
+ * audited change commits; their AUDIT line is written once it completes, and a
+ * rollback turns them into a FAILURE event. FAILURE events are written in their
+ * own transaction, after the caller's transaction has ended, so they survive
+ * its rollback without the request holding two pooled connections.
  */
 @Service
 public class AuditService {
@@ -48,6 +54,11 @@ public class AuditService {
 
 	private final AuditTrailRepository auditTrailRepository;
 	private final TransactionTemplate independentTransaction;
+	private final ExecutorService asyncWriter = Executors.newSingleThreadExecutor(runnable -> {
+		Thread thread = new Thread(runnable, "kestrel-audit-writer");
+		thread.setDaemon(true);
+		return thread;
+	});
 
 	public AuditService(AuditTrailRepository auditTrailRepository, PlatformTransactionManager transactionManager) {
 		this.auditTrailRepository = auditTrailRepository;
@@ -74,31 +85,80 @@ public class AuditService {
 				limit(target, 255), amount, request == null ? null : limit(request.getRemoteAddr(), 64),
 				sessionRef(request), correlationId(request), limit(details, 255));
 
+		if (!(TransactionSynchronizationManager.isActualTransactionActive()
+				&& TransactionSynchronizationManager.isSynchronizationActive())) {
+			return persist(event);
+		}
+
+		if (outcome == AuditOutcome.FAILURE) {
+			// Written after the failed transaction has released its connection, so a request
+			// never waits on a second pooled connection while holding its first.
+			AuditEvent failure = event;
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+				@Override
+				public void afterCompletion(int status) {
+					persistAfterTransaction(failure);
+				}
+			});
+			return event;
+		}
+
 		try {
-			AuditEvent pending = event;
-			event = outcome == AuditOutcome.FAILURE
-					? independentTransaction.execute(status -> auditTrailRepository.save(pending))
-					: auditTrailRepository.save(event);
-			String line = format(event);
-			if (outcome == AuditOutcome.SUCCESS && TransactionSynchronizationManager.isSynchronizationActive()) {
-				TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
-					@Override
-					public void afterCompletion(int status) {
-						if (status == STATUS_COMMITTED) {
-							AUDIT.info(line);
-						} else {
-							AUDIT.error(line + " persisted=false error=TransactionRolledBack");
-						}
+			event = auditTrailRepository.save(event);
+			AuditEvent saved = event;
+			String line = format(saved);
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+				@Override
+				public void afterCompletion(int status) {
+					if (status == STATUS_COMMITTED) {
+						AUDIT.info(line);
+					} else {
+						AUDIT.error(line + " persisted=false error=TransactionRolledBack");
+						persistAfterTransaction(rolledBack(saved));
 					}
-				});
-			} else {
-				AUDIT.info(line);
-			}
+				}
+			});
 		} catch (RuntimeException e) {
 			// Never lose the record: the structured log line is the fallback trail.
 			AUDIT.error(format(event) + " persisted=false error=" + e.getClass().getSimpleName());
 		}
 		return event;
+	}
+
+	private AuditEvent persist(AuditEvent event) {
+		try {
+			AuditEvent saved = independentTransaction.execute(status -> auditTrailRepository.save(event));
+			AUDIT.info(format(saved));
+			return saved;
+		} catch (RuntimeException e) {
+			AUDIT.error(format(event) + " persisted=false error=" + e.getClass().getSimpleName());
+			return event;
+		}
+	}
+
+	private void persistAfterTransaction(AuditEvent event) {
+		try {
+			asyncWriter.execute(() -> persist(event));
+		} catch (RejectedExecutionException e) {
+			persist(event);
+		}
+	}
+
+	/*
+	 * A SUCCESS event whose transaction rolled back (e.g. a commit-time failure)
+	 * becomes a durable FAILURE event.
+	 */
+	private static AuditEvent rolledBack(AuditEvent event) {
+		String details = event.getDetails() == null ? "rolledBack=true" : event.getDetails() + " rolledBack=true";
+		return new AuditEvent(event.getEventTime(), event.getActor(), event.getEventType(), AuditOutcome.FAILURE,
+				event.getTarget(), event.getAmount(), event.getSourceIp(), event.getSessionRef(),
+				event.getCorrelationId(), limit(details, 255));
+	}
+
+	@PreDestroy
+	void flushPendingWrites() throws InterruptedException {
+		asyncWriter.shutdown();
+		asyncWriter.awaitTermination(5, TimeUnit.SECONDS);
 	}
 
 	private static String currentActor() {
