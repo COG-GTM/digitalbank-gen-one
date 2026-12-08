@@ -58,6 +58,23 @@ public class PiiMaskingTest {
 	}
 
 	@Test
+	public void profileToStringOmitsDobAddressAndPhones() {
+		UserProfile profile = new UserProfile();
+		profile.setSsn(FULL_SSN);
+		profile.setDob(new java.util.Date(0));
+		profile.setAddress("1 Audit Way");
+		profile.setPostalCode("62701");
+		profile.setHomePhone("555-010-0100");
+		profile.setMobilePhone("555-010-0101");
+		profile.setWorkPhone("555-010-0102");
+
+		String text = profile.toString();
+
+		assertThat(text).doesNotContain("DOB").doesNotContain("1 Audit Way").doesNotContain("62701")
+				.doesNotContain("555-010-010").doesNotContain(FULL_SSN);
+	}
+
+	@Test
 	public void usersJsonNeverContainsPasswordOrFullSsn() throws Exception {
 		String hash = "$2a$10$abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123";
 		Users user = new Users("kestrel.customer@example.com", hash);
