@@ -330,7 +330,7 @@ public class AuditTrailTest {
 	@Test
 	void outOfRangeAmountsAndUnicodeLineBreaksAreKeptSafe() {
 		String target = "overflow-" + UUID.randomUUID();
-		auditService.record(AuditEventType.DEPOSIT, AuditOutcome.FAILURE, "kestrel\u2028forged", target,
+		auditService.record(AuditEventType.DEPOSIT, AuditOutcome.FAILURE, "kestrel\u2028forged\u0085line", target,
 				new BigDecimal("1E+30"), "reason=Test");
 
 		AuditEvent event = awaitLatest(AuditEventType.DEPOSIT, e -> target.equals(e.getTarget()));
@@ -344,7 +344,7 @@ public class AuditTrailTest {
 		assertNull(rounded.getAmount());
 		assertEquals("amountOutOfRange=99999999999999999.995", rounded.getDetails());
 		assertTrue(auditLog.list.stream().map(ILoggingEvent::getFormattedMessage)
-				.anyMatch(line -> line.contains(target) && line.contains("kestrel_forged")));
+				.anyMatch(line -> line.contains(target) && line.contains("kestrel_forged_line")));
 	}
 
 	@Test
@@ -477,7 +477,7 @@ public class AuditTrailTest {
 		apiLogin(CUSTOMER, customerPassword);
 		Long previous = latest(AuditEventType.LOGIN_SUCCESS, CUSTOMER).getId();
 
-		mvc.perform(post(URI.create(Constants.URI_API_AUTH.replace("auth", "%61uth")))
+		mvc.perform(post(URI.create("/bank" + Constants.URI_API_AUTH.replace("auth", "%61uth"))).contextPath("/bank")
 				.param("username", CUSTOMER).param("password", customerPassword)).andExpect(status().isOk());
 
 		AuditEvent login = latest(AuditEventType.LOGIN_SUCCESS, CUSTOMER);
