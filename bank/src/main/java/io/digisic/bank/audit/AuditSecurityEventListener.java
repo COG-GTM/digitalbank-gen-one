@@ -12,6 +12,7 @@ import org.springframework.security.authentication.event.AuthenticationSuccessEv
 import org.springframework.security.authentication.event.InteractiveAuthenticationSuccessEvent;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.session.SessionAuthenticationException;
@@ -68,14 +69,19 @@ public class AuditSecurityEventListener implements LogoutHandler, Authentication
 	}
 
 	/*
-	 * Web form login failure handler. Logins rejected by the session cap fail after the
-	 * provider has authenticated them, so Spring publishes no failure event for them.
+	 * Web form login and session authentication failure handler. Logins rejected by the
+	 * session cap (form or remember-me) fail after authentication succeeded, so Spring
+	 * publishes no failure event for them.
 	 */
 	@Override
 	public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
 			AuthenticationException exception) throws IOException, ServletException {
 		if (exception instanceof SessionAuthenticationException) {
 			String username = request.getParameter("username");
+			Authentication current = SecurityContextHolder.getContext().getAuthentication();
+			if (username == null && current != null) {
+				username = current.getName();
+			}
 			auditService.record(AuditEventType.LOGIN_FAILURE, AuditOutcome.FAILURE, username, username, null,
 					"channel=WEB reason=SessionLimit");
 		}

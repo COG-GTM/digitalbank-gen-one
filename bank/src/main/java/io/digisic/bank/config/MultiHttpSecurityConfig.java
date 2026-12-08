@@ -145,6 +145,7 @@ public class MultiHttpSecurityConfig {
 					.and()
 				.sessionManagement()
 					.sessionCreationPolicy(SessionCreationPolicy.ALWAYS)
+					.sessionAuthenticationFailureHandler(auditSecurityEventListener)
 					.maximumSessions(iMaxSessions).maxSessionsPreventsLogin(true);
 		
 		
