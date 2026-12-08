@@ -66,38 +66,41 @@ public class TestDataService {
 	@Step ("Find an existing social security number")
 	public String getExistingSsn() {
 		
-		
 		if (authToken == null || authToken.length() < 1) 
 			authenticateAPI();
 		
-		String ssn = "";
-			
-		// Find user
+		// The user APIs only return masked SSNs, so register a user with a known SSN instead
+		Faker faker = new Faker(new Locale("en-US"));
+		String ssn = faker.numerify("###-##-####");
+		String user = "{"
+				  	+ "\"address\": \"" 		+ faker.address().streetAddress() + "\","
+				  	+ "\"country\": \"US\","
+				  	+ "\"dob\": \"" 			+ new SimpleDateFormat("MM/dd/yyyy").format(faker.date().birthday()) + "\","
+				  	+ "\"emailAddress\": \"" + faker.numerify("existing.ssn.########") + "@example.com\","
+				  	+ "\"firstName\": \""	+ faker.name().firstName() + "\","
+				  	+ "\"gender\": \"F\","
+				  	+ "\"homePhone\": \""	+ faker.numerify("###-###-####") + "\","
+				  	+ "\"lastName\": \""		+ faker.name().lastName() + "\","
+				  	+ "\"locality\": \""		+ faker.address().city() + "\","
+				  	+ "\"password\": \""		+ userDetails.getPassword() + "\","
+				  	+ "\"postalCode\": \""	+ faker.address().zipCode().split("-")[0] + "\","
+				  	+ "\"region\": \""		+ faker.address().stateAbbr() + "\","
+				  	+ "\"ssn\": \""			+ ssn + "\","
+				  	+ "\"title\": \"Mrs.\""
+				  	+ "}";
+		
 		SerenityRest.given().relaxedHTTPSValidation()
 					.contentType("application/json")
 					.header("Authorization", "Bearer " + authToken)
 					.baseUri(baseURL)
-					.basePath("/api/v1/users")
+					.basePath("/api/v1/user")
+					.queryParams("role", "USER")
+					.body(user)
 					.when()
-					.get()
+					.post()
 					.then()
 					.assertThat()
-					.statusCode(200);
-	
-		
-		try {
-				List<String> results = SerenityRest.lastResponse()
-					    	 					.then()
-					    	 					.extract()
-					    	 					.jsonPath()
-					    	 					.getList("userProfile.ssn");
-				
-				if (results.size() > 0) {
-					ssn = results.get(results.size() - 1);
-				}
-		
-		}
-		catch (Exception e) {}
+					.statusCode(201);
 		
 		return ssn;
 	}

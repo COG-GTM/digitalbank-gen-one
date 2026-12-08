@@ -327,7 +327,7 @@ public class UserService {
 	 */
 	private String normalizeSSNFormat (String ssn) {
 		
-		LOG.debug("Normalize SSN-> SSN passed in is '" + ssn + "'");
+		LOG.debug("Normalize SSN-> Normalizing SSN format.");
 		
 		int firstSeparator = ssn.indexOf('-', 0);
 	    int secondSeparator = ssn.indexOf('-', 4);
@@ -372,7 +372,7 @@ public class UserService {
 	    	}	
 	    }
 	    
-	    LOG.debug("Normalize SSN-> SSN returned is '" + normalizedSSN + "'");
+	    LOG.debug("Normalize SSN-> SSN format normalized.");
 	    
 	    return normalizedSSN;
 		

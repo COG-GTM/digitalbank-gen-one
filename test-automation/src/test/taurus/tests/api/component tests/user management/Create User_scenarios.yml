@@ -1189,27 +1189,26 @@ scenarios:
            assume-success: true
         extract-jsonpath:
           authToken: 'authToken'
-      - url: '${BASE_URL}/api/v1/users'
-        method: GET
-        label: 2. Get Existing SSN
+      - url: '${BASE_URL}/api/v1/user?role=API'
+        method: POST
+        label: 2. Create User With Known SSN
         headers:
           Authorization: Bearer ${authToken}
           Content-Type: application/json
+        body: '{ "address": "URB SAN AUGUSTO", "country": "US", "dob": "11/12/1943", "emailAddress": "Dakota.Keith${__Random(100000000,999999999)}@gmail.com", "firstName": "Dakota", "gender": "M", "homePhone": "557914562", "lastName": "Keith", "locality": "Ponce", "mobilePhone": "", "password": "Demo123!", "postalCode": "00716", "region": "PR", "ssn": "${__Random(100,899,ssnArea)}-${__Random(10,99,ssnGroup)}-${__Random(1000,9999,ssnSerial)}", "title": "Mr.", "workPhone": "557914562" }'
         assert:
          - contains:
-           - '200'
+           - '201'
            subject: http-code
            regexp: true
            assume-success: true
-        extract-jsonpath:
-          ssn: '$[0].userProfile.ssn'
       - url: '${BASE_URL}/api/v1/user?role=API'
         method: POST
         label: 3. Create API User
         headers:
           Authorization: Bearer ${authToken}
           Content-Type: application/json
-        body: '{ "address": "URB SAN AUGUSTO", "country": "US", "dob": "11/12/1943", "emailAddress": "Dakota.Keith${__Random(100000000,999999999)}@gmail.com", "firstName": "Dakota", "gender": "M", "homePhone": "557914562", "lastName": "Keith", "locality": "Ponce", "mobilePhone": "", "password": "Demo123!", "postalCode": "00716", "region": "PR", "ssn": "${ssn}", "title": "Mr.", "workPhone": "557914562" }'
+        body: '{ "address": "URB SAN AUGUSTO", "country": "US", "dob": "11/12/1943", "emailAddress": "Dakota.Keith${__Random(100000000,999999999)}@gmail.com", "firstName": "Dakota", "gender": "M", "homePhone": "557914562", "lastName": "Keith", "locality": "Ponce", "mobilePhone": "", "password": "Demo123!", "postalCode": "00716", "region": "PR", "ssn": "${ssnArea}-${ssnGroup}-${ssnSerial}", "title": "Mr.", "workPhone": "557914562" }'
         assert:
          - contains:
            - '406'

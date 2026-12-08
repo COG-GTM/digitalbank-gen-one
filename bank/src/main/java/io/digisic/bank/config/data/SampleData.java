@@ -47,7 +47,6 @@ public class SampleData implements CommandLineRunner, Ordered {
 			Users owner = sampleDataService.createSampleMaleUser();
 			
 			LOG.info("**     Username: " + SampleDataService.SMPL_MALE_EMAIL);
-			LOG.info("**     Password: " + SampleDataService.SMPL_COMMON_PASSWORD);
 			
 			
 			// ******************************************************************
@@ -60,7 +59,6 @@ public class SampleData implements CommandLineRunner, Ordered {
 			Users coowner = sampleDataService.createSampleFemaleUser();
 	
 			LOG.info("**     Username: " + SampleDataService.SMPL_FEMALE_EMAIL);
-			LOG.info("**     Password: " + SampleDataService.SMPL_COMMON_PASSWORD);
 			
 			// ******************************************************************
 			// Personal Savings Account

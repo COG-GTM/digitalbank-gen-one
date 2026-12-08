@@ -209,7 +209,6 @@ public class Users implements UserDetails {
 	    
 	    user += "\nId:\t\t\t" 					+ this.getId();
 	    user += "\nUser Name:\t\t" 				+ this.getUsername();
-	    user += "\nPassword:\t\t" 				+ this.getPassword();
 	    user += "\nEnabled:\t\t" 				+ this.isEnabled();
 	    user += "\nNon Locked:\t\t" 			+ this.isAccountNonLocked();
 	    user += "\nNon Expired:\t\t" 			+ this.isAccountNonExpired();

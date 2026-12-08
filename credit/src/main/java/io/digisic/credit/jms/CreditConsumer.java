@@ -43,7 +43,7 @@ public class CreditConsumer {
 	@SendTo("${io.digisic.partner.credit.app.response}")
 	public String recieveCreditApplication(String application, @Header(JmsHeaders.CORRELATION_ID) String correlationId) throws JMSException {
 		
-		LOG.debug("New Credit Application Recieved -> " + application);
+		LOG.debug("New Credit Application Recieved.");
 		LOG.debug("Application Correlation Id: " + correlationId);
 		
 		ObjectMapper mapper = new ObjectMapper();
@@ -66,19 +66,16 @@ public class CreditConsumer {
 		} catch (JsonParseException e) {
 			
 			LOG.error("CreditConsumer: Error - Unable to parse application as valid Json.");
-			
-			e.printStackTrace();
+
 			
 		} catch (JsonMappingException e) {
 			
 			LOG.error("CreditConsumer: Error - Unable to map application data to application object.");
-			
-			e.printStackTrace();
+
 		} catch (IOException e) {
 			
 			LOG.error("CreditConsumer: Error - Unable to read application data.");
-			
-			e.printStackTrace();
+
 		}
 		
 		LOG.error("CreditConsumer: Error - Unable to process application.");

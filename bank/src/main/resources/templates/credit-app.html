@@ -127,7 +127,7 @@
 				                        </div>
 				                        <div class="col col-sm-4">
 				                            <label class="form-control-label"><strong>Social Security Number</strong></label>
-				                            <input type="text" class="form-control" id="lastName" th:field="${creditApp.ssn}" readonly>
+				                            <input type="text" class="form-control" id="ssn" th:value="${T(io.digisic.bank.model.UserProfile).maskSsn(creditApp.ssn)}" readonly>
 				                        	
 				                        </div>
 		                   			</div> 

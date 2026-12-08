@@ -154,6 +154,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Update a User's Profile
 	 */
+	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_PROF)
 	public ResponseEntity<?> updateUserProfile(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
 										       @RequestBody @Valid UpdateUser profile) {

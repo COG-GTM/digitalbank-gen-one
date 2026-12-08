@@ -570,7 +570,6 @@ public class ObpService {
 		RestTemplate restTemplate = new RestTemplate();
 		
 		LOG.debug("OBP Service :-> Request = " + uriBuilder.toUriString());
-		LOG.debug("OBP Service :-> Request = " + requestEntity.toString());
 		
 		try { // Submit Authentication Request
 			
@@ -597,7 +596,7 @@ public class ObpService {
 				 obpLinkedUserRepository.save(linkedUser);
 				 
 				 
-				 LOG.debug("OBP Authentication Response: " + responseEntity.toString());
+				 LOG.debug("OBP Authentication Response: " + responseEntity.getStatusCode());
 				 
 				 return true;
 				 

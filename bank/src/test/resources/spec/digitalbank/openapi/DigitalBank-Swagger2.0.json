@@ -2384,6 +2384,7 @@
                     "user-controller"
                 ],
                 "summary": "updateUserProfile",
+                "description": "Requires the ADMIN role. Customers update their own profile with PUT /api/v1/user/profile.",
                 "operationId": "updateUserProfileUsingPUT_1",
                 "consumes": [
                     "application/json"
@@ -2935,7 +2936,8 @@
                     "type": "string"
                 },
                 "ssn": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Full SSN (###-##-####) is accepted on input; responses return a masked value (***-**-1234)."
                 },
                 "title": {
                     "type": "string"
