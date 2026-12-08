@@ -22,6 +22,8 @@ import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.Predicate;
 
 import javax.persistence.EntityManager;
 
@@ -36,6 +38,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.web.authentication.session.SessionAuthenticationException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -50,6 +55,8 @@ import io.digisic.bank.audit.AuditEvent;
 import io.digisic.bank.audit.AuditTrailRepository;
 import io.digisic.bank.audit.AuditEventType;
 import io.digisic.bank.audit.AuditOutcome;
+import io.digisic.bank.audit.AuditSecurityEventListener;
+import io.digisic.bank.audit.AuditService;
 import io.digisic.bank.model.Account;
 import io.digisic.bank.model.AccountTransaction;
 import io.digisic.bank.model.security.Users;
@@ -90,6 +97,12 @@ public class AuditTrailTest {
 
 	@Autowired
 	private ObjectMapper objectMapper;
+
+	@Autowired
+	private AuditService auditService;
+
+	@Autowired
+	private AuditSecurityEventListener auditSecurityEventListener;
 
 	private final ListAppender<ILoggingEvent> auditLog = new ListAppender<>();
 
@@ -218,12 +231,62 @@ public class AuditTrailTest {
 
 		assertThrows(RuntimeException.class, () -> accountService.debitTransaction(missing, transaction));
 
-		AuditEvent event = auditTrailRepository
-				.findByEventType(AuditEventType.WITHDRAWAL, PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "id")))
-				.getContent().get(0);
+		AuditEvent event = awaitLatest(AuditEventType.WITHDRAWAL, e -> ("accountId=" + Long.MAX_VALUE).equals(e.getTarget()));
 		assertEquals(AuditOutcome.FAILURE, event.getOutcome());
 		assertEquals("accountId=" + Long.MAX_VALUE, event.getTarget());
 		assertEquals(0, new BigDecimal("42.00").compareTo(event.getAmount()));
+	}
+
+	@Test
+	void moneyMovementRejectedByTheControllerIsRecordedAsFailure() throws Exception {
+		String token = apiLogin(CUSTOMER, customerPassword);
+		Account from = accountService.getAllAccounts(userService.findByUsername(CUSTOMER)).get(0);
+
+		mvc.perform(post(Constants.URI_API_ACCT_TRAN, from.getId()).header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"amount\":99999999.00,\"transactionTypeCode\":\"WTH\",\"description\":\"Kestrel over limit\"}"))
+				.andExpect(status().is4xxClientError());
+		AuditEvent withdrawal = latest(AuditEventType.WITHDRAWAL, CUSTOMER);
+		assertEquals(AuditOutcome.FAILURE, withdrawal.getOutcome());
+		assertEquals(String.valueOf(from.getAccountNumber()), withdrawal.getTarget());
+		assertEquals("reason=OverLimit", withdrawal.getDetails());
+
+		mvc.perform(post(Constants.URI_API_ACCT_XFER, from.getId()).header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"toAccountId\":" + Long.MAX_VALUE + ",\"amount\":5.00}"))
+				.andExpect(status().is4xxClientError());
+		AuditEvent transfer = latest(AuditEventType.TRANSFER, CUSTOMER);
+		assertEquals(AuditOutcome.FAILURE, transfer.getOutcome());
+		assertEquals("toAccountId=" + Long.MAX_VALUE + " reason=AccountNotFound", transfer.getDetails());
+	}
+
+	@Test
+	void successEventOfARolledBackTransactionBecomesAFailureEvent() {
+		String target = "rollback-" + UUID.randomUUID();
+		new TransactionTemplate(transactionManager).execute(status -> {
+			auditService.record(AuditEventType.DEPOSIT, AuditOutcome.SUCCESS, target, new BigDecimal("7.00"), null);
+			status.setRollbackOnly();
+			return null;
+		});
+
+		AuditEvent event = awaitLatest(AuditEventType.DEPOSIT, e -> target.equals(e.getTarget()));
+		assertEquals(AuditOutcome.FAILURE, event.getOutcome());
+		assertEquals("rolledBack=true", event.getDetails());
+	}
+
+	@Test
+	void webLoginRejectedBySessionLimitIsRecorded() throws Exception {
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", Constants.URI_LOGIN);
+		request.addParameter("username", CUSTOMER);
+		MockHttpServletResponse response = new MockHttpServletResponse();
+
+		auditSecurityEventListener.onAuthenticationFailure(request, response,
+				new SessionAuthenticationException("Maximum sessions exceeded"));
+
+		assertEquals(Constants.URI_LOGIN_ERR, response.getRedirectedUrl());
+		AuditEvent event = latest(AuditEventType.LOGIN_FAILURE, CUSTOMER);
+		assertEquals(AuditOutcome.FAILURE, event.getOutcome());
+		assertEquals("channel=WEB reason=SessionLimit", event.getDetails());
 	}
 
 	@Test
@@ -337,6 +400,18 @@ public class AuditTrailTest {
 				assertFalse(log.getFormattedMessage().contains(secret), "AUDIT log leaked a secret");
 			}
 		}
+	}
+
+	private AuditEvent awaitLatest(AuditEventType type, Predicate<AuditEvent> match) {
+		for (int attempt = 0; attempt < 50; attempt++) {
+			List<AuditEvent> events = auditTrailRepository
+					.findByEventType(type, PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "id"))).getContent();
+			if (!events.isEmpty() && match.test(events.get(0))) {
+				return events.get(0);
+			}
+			LockSupport.parkNanos(100_000_000L);
+		}
+		throw new AssertionError("no matching " + type + " audit event was written");
 	}
 
 	private AuditEvent latest(AuditEventType type, String actor) {
