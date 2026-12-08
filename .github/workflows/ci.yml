@@ -45,8 +45,13 @@ jobs:
               exit 1
             fi
           done
-          if grep -l '<skipped' target/surefire-reports/TEST-*.xml; then
+          rc=0
+          grep -l '<skipped' target/surefire-reports/TEST-*.xml || rc=$?
+          if [ "$rc" -eq 0 ]; then
             echo "::error::Skipped tests do not count as passing the gate"
+            exit 1
+          elif [ "$rc" -ne 1 ]; then
+            echo "::error::Could not read the Surefire reports"
             exit 1
           fi
 
