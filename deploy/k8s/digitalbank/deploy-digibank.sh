@@ -13,7 +13,9 @@ deployApps () {
 
     kubectl apply -f digibank-namespace.yml
     sleep 2
-    # Secrets are never committed. Create them out of band from files kept outside this checkout (values stay out of process arguments and git), e.g.
+    # Secrets are never committed. Create them out of band from files kept outside this checkout (values stay out of process arguments and git).
+    # On a fresh cluster (or after delete-digibank.sh removed the namespace) create the namespace first, e.g.
+    #   kubectl apply -f digibank-namespace.yml
     #   kubectl -n digibank create secret generic digitalbank-secrets \
     #     --from-file=keystore-password=$HOME/.kestrel-secrets/keystore-password \
     #     --from-file=jwt-secret=$HOME/.kestrel-secrets/jwt-secret \
@@ -22,7 +24,7 @@ deployApps () {
     # jwt-secret is required too: pods must share one signing key or tokens fail across pods during rolling updates
     for key in keystore-password jwt-secret; do
         if ! kubectl -n digibank get secret digitalbank-secrets -o jsonpath="{.data.$key}" 2>/dev/null | grep -q .; then
-            echo "`date +%c` [ERROR]: secret digibank/digitalbank-secrets with key $key is required"
+            echo "`date +%c` [ERROR]: secret digibank/digitalbank-secrets with key $key is required (namespace digibank now exists: create the secret as documented in this script, then rerun)"
             exit 1
         fi
     done
