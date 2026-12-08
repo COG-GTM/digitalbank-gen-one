@@ -39,7 +39,7 @@ and record the change in the change log. Until this is done, KB-CM-01 remains **
 | Dismiss stale approvals when new commits are pushed | On |
 | Require review from Code Owners | On |
 | Require approval of the most recent reviewable push | On (author cannot self-approve their last push) |
-| Require status checks to pass before merging | On — required check: **`CI / build-and-test`** |
+| Require status checks to pass before merging | On — required check: **`build-and-test`** (the `build-and-test` job of the `CI` workflow; GitHub shows it as `CI / build-and-test`) |
 | Require branches to be up to date before merging | On |
 | Require conversation resolution before merging | On |
 | Require signed commits | On (GPG, SSH or S/MIME; verified identity matching a Kestrel account) |
@@ -52,7 +52,7 @@ Equivalent CLI (admin token required):
 ```bash
 gh api -X PUT repos/<owner>/<repo>/branches/master/protection --input - <<'JSON'
 {
-  "required_status_checks": { "strict": true, "contexts": ["CI / build-and-test"] },
+  "required_status_checks": { "strict": true, "contexts": ["build-and-test"] },
   "enforce_admins": true,
   "required_pull_request_reviews": {
     "required_approving_review_count": 1,
