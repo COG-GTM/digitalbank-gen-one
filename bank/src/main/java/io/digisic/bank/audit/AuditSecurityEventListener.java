@@ -87,13 +87,14 @@ public class AuditSecurityEventListener implements LogoutHandler, Authentication
 	@Override
 	public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
 			AuthenticationException exception) throws IOException, ServletException {
-		String formUsername = request.getParameter("username");
+		// Set only when an already-authenticated (remember-me) login is denied after admission.
+		String admittedUser = (String) request.getAttribute(ADMITTED_USER);
 		if (exception instanceof SessionAuthenticationException) {
-			String username = formUsername != null ? formUsername : (String) request.getAttribute(ADMITTED_USER);
+			String username = admittedUser != null ? admittedUser : request.getParameter("username");
 			auditService.record(AuditEventType.LOGIN_FAILURE, AuditOutcome.FAILURE, username, username, null,
 					"channel=WEB reason=SessionLimit");
 		}
-		(formUsername != null ? loginFailureRedirect : sessionFailure).onAuthenticationFailure(request, response,
+		(admittedUser != null ? sessionFailure : loginFailureRedirect).onAuthenticationFailure(request, response,
 				exception);
 	}
 
