@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,6 +43,9 @@ class UpgradedApplicationFlowsTest {
 
 	@Autowired
 	private MockMvc mvc;
+
+	@Autowired
+	private Environment env;
 
 	@Test
 	void loginPageLoadsOnlyJquery371() throws Exception {
@@ -137,6 +141,15 @@ class UpgradedApplicationFlowsTest {
 				.andExpect(jsonPath("$.emailAddress").value(SampleDataService.SMPL_MALE_EMAIL));
 		mvc.perform(get("/api/v1/user/profile").header("Authorization", "Bearer " + token + "x"))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void openApiDocsAreNotCachedPerRequestLocale() throws Exception {
+		assertThat(env.getProperty("springdoc.cache.disabled", Boolean.class)).isTrue();
+		for (String locale : new String[] {"fr-FR", "de-DE", "x-kestrel-1"}) {
+			mvc.perform(get("/v3/api-docs/api").header("Accept-Language", locale))
+					.andExpect(status().isOk());
+		}
 	}
 
 	@Test
