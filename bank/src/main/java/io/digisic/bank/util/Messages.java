@@ -22,6 +22,7 @@ public class Messages {
 	public static final String USER_PASS_NEW_REQUIRED	= "New Password is required.";
 	public static final String USER_PASSWORD_NO_MATCH	= "Current Password does not match what is on record. Please enter the correct current password.";
 	public static final String USER_PASSWORD_SAME		= "New Password is the same as the current password. Please enter a new Password.";
+	public static final String USER_UPDATE_CONFLICT	= "Your account changed while this request was in progress. Please try again.";
 	public static final String USER_PASSWORD_UPDATED	= "Password Updated Successfully.";
 	public static final String USER_ROLE_FORMAT			= "Role must be either 'USER', 'ADMIN', or 'API'";
 	public static final String USER_ROLE_EXISTS			= "User already has Granted Authority for the role ";

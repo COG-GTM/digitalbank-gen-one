@@ -4,6 +4,7 @@ import java.security.Principal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -86,8 +87,13 @@ public class WebUserController extends WebCommonController {
 				// change password
 				LOG.debug("Change Password: New Password is a actualy a new password. Update Password.");
 				
-				userService.changePassword(user, newPassword);
-				model.addAttribute(MODEL_ATT_SUCCESS_MSG, Messages.USER_PASSWORD_UPDATED);
+				try {
+					userService.changePassword(user, newPassword);
+					model.addAttribute(MODEL_ATT_SUCCESS_MSG, Messages.USER_PASSWORD_UPDATED);
+				} catch (ObjectOptimisticLockingFailureException e) {
+					LOG.debug("Change Password: Account changed concurrently. Password not updated.");
+					model.addAttribute(MODEL_ATT_ERROR_MSG, Messages.USER_UPDATE_CONFLICT);
+				}
 				
 			}
 			
