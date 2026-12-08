@@ -13,6 +13,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -253,6 +254,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Add new Authority for User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_ROLE)
 	public ResponseEntity<?> addAuthority(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
@@ -278,6 +280,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Remove Authority from User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@DeleteMapping(Constants.URI_API_USR_ROLE)
 	public ResponseEntity<?> removeAuthority(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
@@ -353,6 +356,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Enable or Disable a User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_ENABLE)
 	public ResponseEntity<?> setUserEnabled(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
@@ -368,6 +372,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Lock or Unlock a User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_UNLOCK)
 	public ResponseEntity<?> setUserUnlocked(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
@@ -383,6 +388,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Expire or Unexpire a User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_UNEXPIRE)
 	public ResponseEntity<?> setUserUnexpired(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
@@ -398,6 +404,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Expire or Unexpire Password
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_PASS_UNEXPIRE)
 	public ResponseEntity<?> setPasswordUnexpired(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
