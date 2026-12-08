@@ -14,10 +14,14 @@
 /bank/src/main/java/io/digisic/bank/service/UserSecurityService.java          @COG-GTM/kestrel-security
 /bank/src/main/resources/keystore/               @COG-GTM/kestrel-security
 /bank/src/main/resources/application.properties  @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/util/Constants.java  @COG-GTM/kestrel-security
 
 # Build, dependencies and change-management controls
-/pom.xml                            @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
-/bank/pom.xml                       @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+# POMs (Surefire test selection) and the security smoke tests: Security only, so the CI gate
+# cannot be emptied by excluding or editing the tests with Platform approval alone.
+/pom.xml                            @COG-GTM/kestrel-security
+/bank/pom.xml                       @COG-GTM/kestrel-security
+/bank/src/test/java/io/digisic/bank/test/unit/  @COG-GTM/kestrel-security
 /.github/                           @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
 # CI gate definition and this ownership file: Security only, so a PR cannot weaken its own gate
 # without Security approval.
