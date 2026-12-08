@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.util.UrlPathHelper;
 
 import io.digisic.bank.util.Constants;
 
@@ -112,7 +113,7 @@ public class AuditSecurityEventListener implements LogoutHandler, Authentication
 			return "UNKNOWN";
 		}
 		HttpServletRequest request = ((ServletRequestAttributes) attributes).getRequest();
-		String path = request.getRequestURI().substring(request.getContextPath().length());
+		String path = new UrlPathHelper().getPathWithinApplication(request);
 		return path.startsWith(Constants.URI_API_AUTH) ? "API" : "WEB";
 	}
 }
