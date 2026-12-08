@@ -153,11 +153,8 @@ public class AuditService {
 		try {
 			asyncWriter.execute(() -> persist(event));
 		} catch (RejectedExecutionException e) {
-			if (asyncWriter.isShutdown()) {
-				persist(event);
-			} else {
-				AUDIT.error(format(event) + " persisted=false error=AuditQueueFull");
-			}
+			// Queue full or shutting down: write on the caller's thread, which also throttles the source.
+			persist(event);
 		}
 	}
 
