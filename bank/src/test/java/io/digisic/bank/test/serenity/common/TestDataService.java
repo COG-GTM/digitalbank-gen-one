@@ -341,7 +341,7 @@ public class TestDataService {
 		int id;
 		String emailAddress;
 		String persona;
-		final String password = "Demo123!";
+		final String password = "Demo123!Kestrel";
 		
 		UserDetails(){}
 		

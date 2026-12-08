@@ -25,7 +25,7 @@ public class SharedScenarioTests {
 	// User Profile Menu Options
 	private final static String UserProfileLogout = "Logout";
 	private final static String UserProfileChangePassword = "Change Password";
-	private final static String password = "Demo123!";
+	private final static String password = "Demo123!Kestrel";
 	
 	// Environment 
 	private EnvironmentVariables env = SystemEnvironmentVariables.createEnvironmentVariables();

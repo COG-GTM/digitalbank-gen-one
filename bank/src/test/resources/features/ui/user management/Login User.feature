@@ -30,7 +30,7 @@ Scenario: Login user with valid username, valid password, remember me selected
   Given Munyiga is a registered user with email address Munyiga19371@gmail.com
   When Munyiga navigates to the Login page
   And they enter 'Munyiga19371@gmail.com' into the login Username field
-  And they enter 'Demo123!' into the login Password field
+  And they enter 'Demo123!Kestrel' into the login Password field
   And they click the Remember Me checkbox
   And they submit the login request
   Then Munyiga verifies they are at the Home page
@@ -41,7 +41,7 @@ Scenario: Login user with valid username, valid password
   Given Nourbese is a registered user with email address Nourbese46196@gmail.com
   When Nourbese navigates to the Login page
   And they enter 'Nourbese46196@gmail.com' into the login Username field
-  And they enter 'Demo123!' into the login Password field
+  And they enter 'Demo123!Kestrel' into the login Password field
   And they submit the login request
   Then Nourbese verifies they are at the Home page
   And they verify the remember-me cookie is not present
@@ -52,7 +52,7 @@ Scenario: Login user with valid username, valid password, credentials expired
   And they have an account with expired credentials
   When Angel navigates to the Login page
   And they enter 'Angel1496@gmail.com' into the login Username field
-  And they enter 'Demo123!' into the login Password field
+  And they enter 'Demo123!Kestrel' into the login Password field
   And they submit the login request
   Then Angel verifies they are presented with a error message indicating invalid credentials or access denied
 
@@ -63,7 +63,7 @@ Scenario: Login user with valid username, valid password, account is expired
   And they have an expired account
   When Ierne navigates to the Login page
   And they enter 'Ierne4219@gmail.com' into the login Username field
-  And they enter 'Demo123!' into the login Password field
+  And they enter 'Demo123!Kestrel' into the login Password field
   And they submit the login request
   Then Ierne verifies they are presented with a error message indicating invalid credentials or access denied
 
@@ -74,7 +74,7 @@ Scenario: Login user with valid username, valid password, account is locked
   And they have a locked account
   When Cameron navigates to the Login page
   And they enter 'Cameron57931@gmail.com' into the login Username field
-  And they enter 'Demo123!' into the login Password field
+  And they enter 'Demo123!Kestrel' into the login Password field
   And they submit the login request
   Then Cameron verifies they are presented with a error message indicating invalid credentials or access denied
 
@@ -85,7 +85,7 @@ Scenario: Login user with valid username, valid password, account is disabled
   And they have a disabled account
   When Johnathan navigates to the Login page
   And they enter 'Johnathan873928@gmail.com' into the login Username field
-  And they enter 'Demo123!' into the login Password field
+  And they enter 'Demo123!Kestrel' into the login Password field
   And they submit the login request
   Then Johnathan verifies they are presented with a error message indicating invalid credentials or access denied
 
@@ -95,7 +95,7 @@ Scenario: Login user with invalid username, valid password
   Given Fanish is a registered user with email address Fanish252290@gmail.com
   When Fanish navigates to the Login page
   And they enter 'MdFanish252290@gmail.com' into the login Username field
-  And they enter 'Demo123!' into the login Password field
+  And they enter 'Demo123!Kestrel' into the login Password field
   And they submit the login request
   Then Fanish verifies they are presented with a error message indicating invalid credentials or access denied
 
@@ -125,7 +125,7 @@ Scenario: Login user with empty username, valid password
   Given Erysichthon is a registered user with email address Erysichthon3329@gmail.com
   When Erysichthon navigates to the Login page
   And they enter '' into the login Username field
-  And they enter 'Demo123!' into the login Password field
+  And they enter 'Demo123!Kestrel' into the login Password field
   And they submit the login request
   Then Erysichthon verifies they are presented with a error message indicating invalid credentials or access denied
 
