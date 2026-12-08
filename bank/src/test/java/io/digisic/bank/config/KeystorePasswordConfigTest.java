@@ -3,7 +3,18 @@ package io.digisic.bank.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.net.Socket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Properties;
+import java.util.UUID;
+
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLServerSocket;
+
+import org.apache.http.ssl.SSLContextBuilder;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -15,6 +26,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PropertiesLoaderUtils;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
 /*
@@ -72,20 +84,41 @@ class KeystorePasswordConfigTest {
 	}
 
 	@Test
-	void digitalCreditOverHttpsWithoutKeystorePasswordFailsClosed() {
-		noPassword.withPropertyValues("io.digisic.credit.enabled=true", "io.digisic.credit.protocol=https").run(ctx -> {
-			assertThat(ctx).hasFailed();
-			assertThat(ctx.getStartupFailure()).hasRootCauseInstanceOf(IllegalStateException.class);
-			assertThat(ctx.getStartupFailure()).hasStackTraceContaining(RestClientCertificateConfig.KEYSTORE_PASSWORD_ENV);
-		});
-	}
-
-	@Test
-	void missingKeystorePasswordOnlyDisablesDigitalCreditMutualTls() {
+	void missingKeystorePasswordRefusesDigitalCreditHttpsWithoutBlockingStartup() throws Exception {
 		// e.g. a WAR in an external Tomcat whose own server.xml terminates HTTPS
-		noPassword.withPropertyValues("server.ssl.enabled=true").run(ctx -> {
-			assertThat(ctx).hasNotFailed();
-			assertThat(ctx).hasSingleBean(RestTemplate.class);
-		});
+		// Throwaway self-signed server certificate generated at test time (random password, never stored)
+		Path serverKeystore = Files.createTempFile("kestrel-credit", ".p12");
+		Files.delete(serverKeystore);
+		char[] serverPassword = UUID.randomUUID().toString().toCharArray();
+		Process keytool = new ProcessBuilder(Paths.get(System.getProperty("java.home"), "bin", "keytool").toString(),
+				"-genkeypair", "-alias", "credit", "-keyalg", "RSA", "-dname", "CN=localhost", "-validity", "1",
+				"-storetype", "PKCS12", "-keystore", serverKeystore.toString(),
+				"-storepass", new String(serverPassword), "-keypass", new String(serverPassword)).inheritIO().start();
+		assertThat(keytool.waitFor()).isZero();
+		SSLContext serverContext = SSLContextBuilder.create().loadKeyMaterial(serverKeystore.toFile(), serverPassword, serverPassword).build();
+		Files.delete(serverKeystore);
+
+		try (SSLServerSocket server = (SSLServerSocket) serverContext.getServerSocketFactory().createServerSocket(0)) {
+			int port = server.getLocalPort();
+			Thread acceptor = new Thread(() -> {
+				try (Socket peer = server.accept()) {
+					peer.getInputStream().read();
+				} catch (Exception ignored) {
+				}
+			});
+			acceptor.setDaemon(true);
+			acceptor.start();
+
+			noPassword.withPropertyValues("server.ssl.enabled=true").run(ctx -> {
+				assertThat(ctx).hasNotFailed();
+				RestTemplate restTemplate = ctx.getBean(RestTemplate.class);
+
+				// Refused by the empty trust store itself; a JVM-default-CA fallback would fail with "PKIX path building failed" instead
+				assertThatThrownBy(() -> restTemplate.getForObject("https://localhost:" + port + "/credit", String.class))
+						.isInstanceOf(ResourceAccessException.class)
+						.hasCauseInstanceOf(SSLException.class)
+						.hasStackTraceContaining("the trustAnchors parameter must be non-empty");
+			});
+		}
 	}
 }

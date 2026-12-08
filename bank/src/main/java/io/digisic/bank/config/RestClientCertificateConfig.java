@@ -1,5 +1,7 @@
 package io.digisic.bank.config;
 
+import java.security.KeyStore;
+
 import javax.net.ssl.SSLContext;
 
 import org.apache.http.client.HttpClient;
@@ -36,12 +38,6 @@ public class RestClientCertificateConfig {
 	@Value("${server.ssl.enabled:false}")
 	private boolean sslEnabled;
 	
-	@Value("${io.digisic.credit.enabled:false}")
-	private boolean creditEnabled;
-	
-	@Value("${io.digisic.credit.protocol:http}")
-	private String creditProtocol;
-	
 	// Embedded server only: a WAR in an external Tomcat gets its HTTPS keystore from server.xml
 	@Bean
 	public WebServerFactoryCustomizer<ConfigurableServletWebServerFactory> requireKeystorePassword() {
@@ -56,22 +52,22 @@ public class RestClientCertificateConfig {
 	@Bean
     public RestTemplate restTemplate(RestTemplateBuilder builder) throws Exception {
 
-		if (keystorePassword.isEmpty()) {
-			// Fail closed: never fall back to the JVM trust store for Digital Credit over HTTPS
-			if (creditEnabled && "https".equalsIgnoreCase(creditProtocol)) {
-				throw new IllegalStateException(KEYSTORE_PASSWORD_ENV + " is not set. Digital Credit over HTTPS needs the keystore "
-						+ "for its client certificate and trust store; no default is shipped.");
-			}
-			LOG.warn(KEYSTORE_PASSWORD_ENV + " is not set; Digital Credit client-certificate (mutual TLS) calls are disabled.");
-			return builder.build();
-		}
+		SSLContext sslContext;
 		
-		char[] password = keystorePassword.toCharArray();
-        SSLContext sslContext = SSLContextBuilder
-                .create()
-                .loadKeyMaterial(ResourceUtils.getFile(keystore), password, password)
-                .loadTrustMaterial(ResourceUtils.getFile(keystore), password)
-                .build();
+		if (keystorePassword.isEmpty()) {
+			// Fail closed: an empty trust store refuses every HTTPS peer instead of falling back to the JVM's CAs
+			LOG.warn(KEYSTORE_PASSWORD_ENV + " is not set; HTTPS calls to Digital Credit are refused (plain HTTP still works).");
+			KeyStore noTrustedCertificates = KeyStore.getInstance(KeyStore.getDefaultType());
+			noTrustedCertificates.load(null, null);
+			sslContext = SSLContextBuilder.create().loadTrustMaterial(noTrustedCertificates, null).build();
+		} else {
+			char[] password = keystorePassword.toCharArray();
+			sslContext = SSLContextBuilder
+					.create()
+					.loadKeyMaterial(ResourceUtils.getFile(keystore), password, password)
+					.loadTrustMaterial(ResourceUtils.getFile(keystore), password)
+					.build();
+		}
         
         SSLConnectionSocketFactory csf = new SSLConnectionSocketFactory(sslContext, NoopHostnameVerifier.INSTANCE);
 
