@@ -75,6 +75,12 @@ public class WebUserController extends WebCommonController {
 				
 				model.addAttribute(MODEL_ATT_ERROR_MSG, Messages.USER_PASSWORD_SAME);
 				
+			} else if (!newPassword.matches(Patterns.USER_PASSWORD)) {
+				
+				LOG.debug("Change Password: New Password does not meet the password policy.");
+				
+				model.addAttribute(MODEL_ATT_ERROR_MSG, Messages.USER_PASSWORD_FORMAT);
+				
 			} else {
 				
 				// change password
