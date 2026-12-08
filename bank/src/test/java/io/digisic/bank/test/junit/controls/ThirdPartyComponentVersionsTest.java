@@ -3,6 +3,7 @@ package io.digisic.bank.test.junit.controls;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.TreeMap;
@@ -16,6 +17,11 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.core.SpringVersion;
 import org.springframework.security.core.SpringSecurityCoreVersion;
+
+import io.restassured.filter.log.LogDetail;
+import io.restassured.internal.print.ResponsePrinter;
+import io.restassured.response.ResponseBody;
+import io.restassured.response.ResponseOptions;
 
 /**
  * KB-VM-01 (NIST 800-53 RA-5 / SI-2): the runtime must not ship end-of-life framework components.
@@ -31,6 +37,12 @@ class ThirdPartyComponentVersionsTest {
 	void springFrameworkAndSecurityArePatched() {
 		assertThat(SpringVersion.getVersion()).startsWith("5.3.");
 		assertThat(SpringSecurityCoreVersion.getVersion()).startsWith("5.8.");
+	}
+
+	@Test
+	void serenityRestAssuredReporterIsBinaryCompatible() throws Exception {
+		assertThat(ResponsePrinter.class.getMethod("print", ResponseOptions.class, ResponseBody.class,
+				PrintStream.class, LogDetail.class, boolean.class)).isNotNull();
 	}
 
 	@Test
