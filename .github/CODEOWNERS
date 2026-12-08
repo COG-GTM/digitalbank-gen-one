@@ -11,32 +11,34 @@
 /bank/src/main/java/io/digisic/bank/security/    @COG-GTM/kestrel-security
 # Controllers carry the endpoint authorisation checks (@PreAuthorize, ownership checks).
 /bank/src/main/java/io/digisic/bank/controller/  @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/service/UserService.java                  @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/service/UserSecurityService.java          @COG-GTM/kestrel-security
-# User/role lookups used for login and role changes.
-/bank/src/main/java/io/digisic/bank/repository/UserRepository.java      @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/repository/RoleRepository.java      @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/repository/UserRoleRepository.java  @COG-GTM/kestrel-security
+# Business logic, data access and the domain model decide which customer's accounts, transactions
+# and linked-bank credentials a request can reach (e.g. AccountService owner/co-owner scoping,
+# ObpService external-bank authentication), so the whole layers are Security-only rather than
+# a file-by-file list that new or renamed files would silently fall out of.
+/bank/src/main/java/io/digisic/bank/service/     @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/repository/  @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/model/       @COG-GTM/kestrel-security
 /bank/src/main/resources/keystore/               @COG-GTM/kestrel-security
 /bank/src/main/resources/application.properties  @COG-GTM/kestrel-security
+# Role names and authorities evaluated by the security config.
 /bank/src/main/java/io/digisic/bank/util/Constants.java  @COG-GTM/kestrel-security
-# Role names, authorities and the user/role model evaluated by the security config.
 /bank/src/main/java/io/digisic/bank/util/Patterns.java   @COG-GTM/kestrel-security
-/bank/src/main/java/io/digisic/bank/model/security/      @COG-GTM/kestrel-security
 # Container TLS connector and the image build that installs it.
 /bank/src/main/resources/server.xml              @COG-GTM/kestrel-security
 # Tomcat context: selects the deployed Spring configuration (spring.config.location).
 /bank/src/main/webapp/META-INF/                  @COG-GTM/kestrel-security
-# Browser pages that collect credentials, and the shared script/style includes they load.
-/bank/src/main/resources/templates/login.html    @COG-GTM/kestrel-security
-/bank/src/main/resources/templates/signup.html   @COG-GTM/kestrel-security
-/bank/src/main/resources/templates/register.html @COG-GTM/kestrel-security
-/bank/src/main/resources/templates/password.html @COG-GTM/kestrel-security
-/bank/src/main/resources/templates/common/      @COG-GTM/kestrel-security
+# All server-rendered pages (login/signup/password, external-bank linking forms, shared fragments)
+# and the browser scripts they load.
+/bank/src/main/resources/templates/              @COG-GTM/kestrel-security
 /bank/src/main/resources/static/js/              @COG-GTM/kestrel-security
 /bank/Dockerfile                                 @COG-GTM/kestrel-security
 # Deployment manifests: set runtime hosts/credentials wiring (e.g. the credit-service host).
 /deploy/                                         @COG-GTM/kestrel-security
+# Digital Credit service: its authentication, API role checks, credential configuration and TLS material.
+/credit/src/main/java/io/digisic/credit/config/      @COG-GTM/kestrel-security
+/credit/src/main/java/io/digisic/credit/security/    @COG-GTM/kestrel-security
+/credit/src/main/java/io/digisic/credit/controller/  @COG-GTM/kestrel-security
+/credit/src/main/resources/                          @COG-GTM/kestrel-security
 
 # Build, dependencies and change-management controls
 # POMs (Surefire test selection) and the security smoke tests: Security only, so the CI gate
