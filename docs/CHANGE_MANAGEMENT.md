@@ -119,7 +119,7 @@ this order so the rollout PR itself can merge:
 3. `CI / build-and-test` must pass on the final commit.
 4. Two independent reviewers approve (enforced by branch protection); code owners approve owned paths.
 5. Merge via the pull request with **Create a merge commit** (no direct pushes to `master`). With "Require signed commits" on, GitHub lets only the PR author use Squash and merge, and Rebase and merge produces unsigned commits. A merge commit is signed by GitHub, and any maintainer with merge rights can create one, so it is the standard method. Disable "Allow rebase merging". Squash stays enabled for authors merging their own approved PRs. Every commit on the PR branch must itself be signed.
-6. Rollback through the same PR process: `git revert -m 1 <merge-commit>` (keep the `master` parent) for a merge commit, or `git revert <squash-commit>` for an author's squash merge.
+6. Rollback through the same PR process: `git revert -m 1 <merge-commit>` (keep the `master` parent) for a merge commit, or `git revert <squash-commit>` for an author's squash merge. Reverting the control rollout itself deletes the workflow and smoke suites the required check depends on, so a repository admin must first remove the `build-and-test` requirement and the trusted-workflow ruleset (recorded on the rollback ticket), then merge the revert through a reviewed PR.
 7. Dependabot PRs follow the same rule: Dependabot signs its commits, so a maintainer merges an
    approved, green update with **Create a merge commit**. No bot exception to the signed-commit rule is needed.
 
