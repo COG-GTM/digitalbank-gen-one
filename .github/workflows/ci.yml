@@ -33,7 +33,8 @@ jobs:
             bank/pom.xml
 
       - name: Build and run unit tests
-        run: mvn -B -ntp package -DbuildNumber=${{ github.run_number }} -DskipUnitTests=false -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false
+        # Remove any committed or cached build output so only this run's Surefire reports are checked.
+        run: rm -rf target && mvn -B -ntp clean package -DbuildNumber=${{ github.run_number }} -DskipUnitTests=false -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false
 
       - name: Fail if any test was skipped or a security smoke suite did not run
         run: |
