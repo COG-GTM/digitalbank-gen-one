@@ -3,6 +3,7 @@ package io.digisic.bank.test.junit.security;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -32,6 +33,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.security.web.WebAttributes;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,6 +43,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import io.digisic.bank.model.UserProfile;
 import io.digisic.bank.model.security.Role;
 import io.digisic.bank.model.security.Users;
+import io.digisic.bank.security.AuthenticationEventListener;
 import io.digisic.bank.service.UserService;
 import io.digisic.bank.util.Messages;
 
@@ -61,6 +65,9 @@ public class AccountLockoutAndPasswordPolicyTest {
 
 	@Autowired
 	private UserService userService;
+
+	@Autowired
+	private AuthenticationEventListener authenticationEventListener;
 
 	private String username;
 	private String password;
@@ -138,7 +145,7 @@ public class AccountLockoutAndPasswordPolicyTest {
 			}
 			start.countDown();
 			for (Future<Integer> result : results) {
-				assertTrue(result.get() >= 400);
+				assertEquals(400, result.get().intValue());
 			}
 		} finally {
 			pool.shutdownNow();
@@ -147,6 +154,22 @@ public class AccountLockoutAndPasswordPolicyTest {
 		Users locked = reload();
 		assertEquals(MAX_ATTEMPTS, locked.getFailedLoginAttempts(), "no failed attempt may be lost under concurrency");
 		assertFalse(locked.isAccountNonLocked());
+	}
+
+	@Test
+	public void successRacingWithNewLockIsRefusedAndKeepsLock() throws Exception {
+
+		for (int i = 0; i < MAX_ATTEMPTS; i++) {
+			badWebLogin(username);
+		}
+
+		// Simulates a correct guess that passed the pre-authentication lock check just before the lock was saved
+		assertThrows(LockedException.class, () -> authenticationEventListener.onSuccess(
+				new AuthenticationSuccessEvent(new UsernamePasswordAuthenticationToken(username, null))));
+
+		Users user = reload();
+		assertFalse(user.isAccountNonLocked());
+		assertEquals(MAX_ATTEMPTS, user.getFailedLoginAttempts());
 	}
 
 	@Test

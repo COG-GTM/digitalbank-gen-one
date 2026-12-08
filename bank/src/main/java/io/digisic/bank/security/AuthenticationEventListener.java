@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.event.AuthenticationFailureBadCredentialsEvent;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.stereotype.Component;
@@ -66,13 +67,22 @@ public class AuthenticationEventListener {
 		}
 	}
 
+	// A password check that raced with a newly imposed lock must not get in or clear the lock
 	@EventListener
-	@Transactional
+	@Transactional(noRollbackFor = LockedException.class)
 	public void onSuccess(AuthenticationSuccessEvent event) {
 
 		Users user = findAndLock(event.getAuthentication().getName());
 
-		if (user != null && (user.getFailedLoginAttempts() > 0 || user.getLockedUntil() != null)) {
+		if (user == null) {
+			return;
+		}
+
+		if (!user.isAccountNonLocked()) {
+			throw new LockedException("User account is locked");
+		}
+
+		if (user.getFailedLoginAttempts() > 0 || user.getLockedUntil() != null) {
 			user.setAccountNonLocked(true);
 		}
 	}
