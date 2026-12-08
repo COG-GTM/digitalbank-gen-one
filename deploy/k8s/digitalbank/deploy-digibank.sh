@@ -13,12 +13,13 @@ deployApps () {
 
     kubectl apply -f digibank-namespace.yml
     sleep 2
-    # Secrets are never committed. Create them out of band from files (values stay out of process arguments), e.g.
+    # Secrets are never committed. Create them out of band from files kept outside this checkout (values stay out of process arguments and git), e.g.
     #   kubectl -n digibank create secret generic digitalbank-secrets \
-    #     --from-file=keystore-password=./keystore-password.txt \
-    #     --from-file=jwt-secret=./jwt-secret.txt \
-    #     --from-file=obp-consumer-key=./obp-consumer-key.txt
-    if [ -z "$(kubectl -n digibank get secret digitalbank-secrets -o jsonpath='{.data.keystore-password}' 2>/dev/null)" ]; then
+    #     --from-file=keystore-password=$HOME/.kestrel-secrets/keystore-password \
+    #     --from-file=jwt-secret=$HOME/.kestrel-secrets/jwt-secret \
+    #     --from-file=obp-consumer-key=$HOME/.kestrel-secrets/obp-consumer-key
+    # Pipe instead of $(...) so the value never appears in a bash -x trace
+    if ! kubectl -n digibank get secret digitalbank-secrets -o jsonpath='{.data.keystore-password}' 2>/dev/null | grep -q .; then
         echo "`date +%c` [ERROR]: secret digibank/digitalbank-secrets with key keystore-password is required"
         exit 1
     fi
