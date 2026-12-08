@@ -28,7 +28,7 @@ public class RestClientCertificateConfig {
 	
 	public static final String KEYSTORE_PASSWORD_ENV = "DIGITALBANK_KEYSTORE_PASSWORD";
 	
-	@Value("${server.ssl.key-store:classpath:keystore/digisic.p12}")
+	@Value("${server.ssl.key-store:${DIGITALBANK_KEYSTORE:classpath:keystore/digisic.p12}}")
 	private String keystore;
 	
 	// No default: the keystore password must come from the environment (Kestrel Bank KB-DP-02)
