@@ -115,6 +115,26 @@ public class SecurityControlsTest {
 	}
 
 	@Test
+	public void stateChangingActionsRejectGet() throws Exception {
+		for (String uri : new String[] {"/user/create-data", "/user/delete-data", "/credit/credit-delete", "/obp/obp-delete"}) {
+			mvc.perform(get(uri).with(user(CUSTOMER).roles("USER", "API"))).andExpect(status().isMethodNotAllowed());
+		}
+	}
+
+	@Test
+	public void logoutRequiresPostWithCsrfToken() throws Exception {
+		mvc.perform(get("/logout").with(user(CUSTOMER).roles("USER", "API"))).andExpect(status().isNotFound());
+		mvc.perform(post("/logout").with(user(CUSTOMER).roles("USER", "API"))).andExpect(status().isForbidden());
+		mvc.perform(post("/logout").with(user(CUSTOMER).roles("USER", "API")).with(csrf()))
+			.andExpect(redirectedUrl("/login?logout"));
+	}
+
+	@Test
+	public void deleteDataWithoutCsrfTokenIsForbidden() throws Exception {
+		mvc.perform(post("/user/delete-data").with(user(CUSTOMER).roles("USER", "API"))).andExpect(status().isForbidden());
+	}
+
+	@Test
 	public void apiChainStaysStatelessWithoutCsrf() throws Exception {
 		mvc.perform(post("/api/v1/auth").param("username", CUSTOMER).param("password", SEED_PASSWORD))
 			.andExpect(status().isOk());

@@ -283,7 +283,7 @@ public class WebObpController extends WebCommonController {
 
 	}
 	
-	@GetMapping(Constants.URI_OBP_DELETE)
+	@PostMapping(Constants.URI_OBP_DELETE)
 	public String deleteObpLinkedAccount(Principal principal, Model model,
 										@ModelAttribute(MODEL_ATT_ACCT_SEL_SWITCH) Long deleteId) {
 		

@@ -146,9 +146,13 @@
                         <div class="user-menu dropdown-menu">
                                 <a class="nav-link" th:href="@{/user/profile}"><i class="fa fa-user"></i>&nbsp;My Profile</a>
                                 <a class="nav-link" th:href="@{/user/password}"><i class="fa fa-user"></i>&nbsp;Change Password</a>
-                                <a class="nav-link" th:href="@{/user/create-data}"><i class="fa fa-cogs"></i>&nbsp;Create Data</a>
-                                <a class="nav-link" th:href="@{/user/delete-data}"><i class="fa fa-trash-o"></i>&nbsp;Delete Data</a>
-                                <a class="nav-link" th:href="@{/logout}"><i class="fa fa-power-off"></i>&nbsp;Logout</a> 
+                                <a class="nav-link" href="#" onclick="document.getElementById('create-data-form').submit(); return false;"><i class="fa fa-cogs"></i>&nbsp;Create Data</a>
+                                <a class="nav-link" href="#" onclick="document.getElementById('delete-data-form').submit(); return false;"><i class="fa fa-trash-o"></i>&nbsp;Delete Data</a>
+                                <a class="nav-link" href="#" onclick="document.getElementById('logout-form').submit(); return false;"><i class="fa fa-power-off"></i>&nbsp;Logout</a>
+                                <!-- State-changing actions are POSTs so they carry the CSRF token -->
+                                <form id="create-data-form" th:action="@{/user/create-data}" method="post" hidden></form>
+                                <form id="delete-data-form" th:action="@{/user/delete-data}" method="post" hidden></form>
+                                <form id="logout-form" th:action="@{/logout}" method="post" hidden></form>
                         </div>
                     </div>
                     <div class="language-select dropdown" id="language-select">

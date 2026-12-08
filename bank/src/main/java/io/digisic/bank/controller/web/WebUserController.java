@@ -140,7 +140,7 @@ public class WebUserController extends WebCommonController {
 		return Constants.VIEW_USR_PROFILE;
 	}
 	
-	@GetMapping(Constants.URI_USR_CREATE_DATA)
+	@PostMapping(Constants.URI_USR_CREATE_DATA)
 	public String createData(Principal principal, Model model) {
     
 		// Set Display Defaults
@@ -154,7 +154,7 @@ public class WebUserController extends WebCommonController {
 		return Constants.DIR_REDIRECT + Constants.URI_HOME;
 	}
 	
-	@GetMapping(Constants.URI_USR_DELETE_DATA)
+	@PostMapping(Constants.URI_USR_DELETE_DATA)
 	public String deleteData(Principal principal, Model model) {
     
 		// Set Display Defaults

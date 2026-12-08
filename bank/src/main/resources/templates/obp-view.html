@@ -149,6 +149,12 @@
 		}
 		
 		function deleteCard () {
+		        var token = document.createElement("input");
+		        token.type = "hidden";
+		        token.name = "_csrf";
+		        token.value = $("meta[name='_csrf']").attr("content");
+		        form.appendChild(token);
+		        form.method = "post";
 		        form.action="/bank/obp/obp-delete";
 		        form.submit();
 		}

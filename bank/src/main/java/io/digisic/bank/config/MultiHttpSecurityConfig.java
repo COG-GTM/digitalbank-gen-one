@@ -164,7 +164,7 @@ public class MultiHttpSecurityConfig {
 					.loginPage(Constants.URI_LOGIN).permitAll()
 					.and()
 				.logout()
-					.logoutRequestMatcher(new AntPathRequestMatcher(Constants.URI_LOGOUT))
+					.logoutRequestMatcher(new AntPathRequestMatcher(Constants.URI_LOGOUT, "POST"))
 					.logoutSuccessUrl(Constants.URI_LOGOUT_SUCC)
 					.deleteCookies(Constants.COO_JSESSION_ID).permitAll()
 					.and()
