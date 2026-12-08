@@ -570,7 +570,7 @@ public class ObpService {
 		RestTemplate restTemplate = new RestTemplate();
 		
 		LOG.debug("OBP Service :-> Request = " + uriBuilder.toUriString());
-		LOG.debug("OBP Service :-> Request = " + requestEntity.toString());
+		// Never log requestEntity here: its Authorization header carries the user's password and the consumer key
 		
 		try { // Submit Authentication Request
 			
