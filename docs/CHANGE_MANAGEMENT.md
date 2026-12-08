@@ -110,6 +110,8 @@ of `.github/workflows/ci.yml`. Two layers stop a PR from weakening the gate it i
 
 ```bash
 cd bank
-JAVA_HOME=/path/to/jdk-11 mvn -B package
+JAVA_HOME=/path/to/jdk-11 mvn -B package -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false
+# CI also rejects skipped tests; this must print nothing:
+grep -l '<skipped' target/surefire-reports/TEST-*.xml
 # reports: bank/target/surefire-reports/
 ```
