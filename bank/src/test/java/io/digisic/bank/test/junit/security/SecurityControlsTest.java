@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.UUID;
 
 import javax.servlet.http.Cookie;
 
@@ -24,7 +25,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.util.TestPropertyValues;
+import org.springframework.context.ApplicationContextInitializer;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -37,7 +42,18 @@ import io.digisic.bank.service.UserService;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@ContextConfiguration(initializers = SecurityControlsTest.RandomAdminPassword.class)
 public class SecurityControlsTest {
+
+	// Generated per run: the seeded admin has no published password
+	private static final String ADMIN_PASSWORD = UUID.randomUUID().toString();
+
+	static class RandomAdminPassword implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+		@Override
+		public void initialize(ConfigurableApplicationContext context) {
+			TestPropertyValues.of("io.digisic.admin.password=" + ADMIN_PASSWORD).applyTo(context);
+		}
+	}
 
 	private static final String CUSTOMER = "jsmith@demo.io";
 	private static final String SEED_PASSWORD = "Demo123!";
@@ -226,14 +242,20 @@ public class SecurityControlsTest {
 	}
 
 	@Test
+	public void seededAdminHasNoPublishedPassword() throws Exception {
+		mvc.perform(formLogin("/login").user("admin@demo.io").password(SEED_PASSWORD))
+			.andExpect(redirectedUrl("/login?error"));
+	}
+
+	@Test
 	public void concurrentSessionsPerUserAreLimited() throws Exception {
 		// application.properties: io.digisic.max.sessions=3 (admin@demo.io is not used by other tests).
 		// A new sign-in expires the oldest session rather than locking the owner out.
-		MockHttpSession oldest = (MockHttpSession) mvc.perform(formLogin("/login").user("admin@demo.io").password(SEED_PASSWORD))
+		MockHttpSession oldest = (MockHttpSession) mvc.perform(formLogin("/login").user("admin@demo.io").password(ADMIN_PASSWORD))
 			.andExpect(redirectedUrl("/home"))
 			.andReturn().getRequest().getSession();
 		for (int i = 0; i < 3; i++) {
-			mvc.perform(formLogin("/login").user("admin@demo.io").password(SEED_PASSWORD))
+			mvc.perform(formLogin("/login").user("admin@demo.io").password(ADMIN_PASSWORD))
 				.andExpect(redirectedUrl("/home"));
 		}
 		String body = mvc.perform(get("/home").session(oldest)).andReturn().getResponse().getContentAsString();

@@ -92,6 +92,7 @@ services:
       # Session Management
       SERVER_SERVLET_SESSION_TIMEOUT: 5m
       IO_DIGISIC_MAX_SESSIONS: 3 # Concurrent sessions per user; set to 1 for a single session
+      IO_DIGISIC_ADMIN_PASSWORD: ${IO_DIGISIC_ADMIN_PASSWORD} # API admin (admin@demo.io); random and unusable if unset
 
       # Logging Options
       LOGGING_LEVEL_IO_DIGISIC_BANK: INFO

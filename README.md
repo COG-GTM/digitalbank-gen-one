@@ -57,8 +57,7 @@ Digital Bank can be deployed as a single standalone application service or be de
     * jsmith@demo.io/Demo123!
     * nsmith@demo.io/Demo123!
 * Swagger UI @ https://{hostname}:{port}/bank/swagger-ui.html
-  * The API Admin user credentials are as follows:
-    * admin@demo.io/Demo123!
+  * The API Admin user is admin@demo.io. Set its password with `io.digisic.admin.password` (environment variable `IO_DIGISIC_ADMIN_PASSWORD`) before the first start; if unset, a random password is used and the account cannot sign in.
 
 ## Built With
 

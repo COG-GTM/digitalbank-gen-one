@@ -315,7 +315,7 @@ public class TestDataService {
 	private void authenticateAPI () {
 		
 		String apiUsername 	= "admin@demo.io";
-		String apiPassword 	= "Demo123!";
+		String apiPassword 	= System.getenv("IO_DIGISIC_ADMIN_PASSWORD");
 		
 		
 		SerenityRest.given().relaxedHTTPSValidation()
