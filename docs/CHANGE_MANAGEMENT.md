@@ -47,12 +47,14 @@ and record the change in the change log. Until this is done, KB-CM-01 remains **
 | Do not allow bypassing the above settings | On (applies to administrators) |
 | Allow force pushes / Allow deletions | Off |
 
-Equivalent CLI (admin token required):
+Equivalent CLI (admin token required). The required check is pinned to the GitHub Actions app
+(`app_id` 15368), so a commit status named `build-and-test` posted by any other integration or
+token does not satisfy it:
 
 ```bash
 gh api -X PUT repos/<owner>/<repo>/branches/master/protection --input - <<'JSON'
 {
-  "required_status_checks": { "strict": true, "contexts": ["build-and-test"] },
+  "required_status_checks": { "strict": true, "checks": [{ "context": "build-and-test", "app_id": 15368 }] },
   "enforce_admins": true,
   "required_pull_request_reviews": {
     "required_approving_review_count": 1,
@@ -82,10 +84,9 @@ of `.github/workflows/ci.yml`. Two layers stop a PR from weakening the gate it i
    the gate needs a Security approval.
 2. **Admin action:** add an organisation ruleset targeting this repository's `master` with
    "Require workflows to pass before merging", pointing at `.github/workflows/ci.yml` pinned to
-   `master` (or a protected ref). GitHub then runs the trusted copy, not the PR's copy. In the
-   branch-protection call above, also pin the check to the GitHub Actions app
-   (`"checks": [{"context": "build-and-test", "app_id": 15368}]` instead of `contexts`) so no other
-   integration can post a passing `build-and-test` status.
+   `master` (or a protected ref). GitHub then runs the trusted copy, not the PR's copy. The
+   branch-protection call above already pins `build-and-test` to the GitHub Actions app, so no
+   other integration can post a passing status for it.
 
 ## 3. Commit identity
 
