@@ -61,7 +61,7 @@ public class MultiHttpSecurityConfig {
 	}
   
 	@Bean
-	public BCryptPasswordEncoder encoder() {
+	public static BCryptPasswordEncoder encoder() {
 		return new BCryptPasswordEncoder();
 	}
 		
