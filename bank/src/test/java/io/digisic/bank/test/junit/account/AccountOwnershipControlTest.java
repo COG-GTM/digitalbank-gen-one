@@ -368,8 +368,12 @@ public class AccountOwnershipControlTest {
 
 		for (String uri : new String[] {"/account/deposit", "/account/withdraw", "/account/xfer-between"}) {
 			mvc.perform(post(uri).with(user(jsmith.getUsername()).roles("USER"))
-						.param("transaction", storedTransactionId.toString()))
-					.andExpect(status().isForbidden());
+						.param("transaction", storedTransactionId.toString())
+						.param("fromAccount", jointChecking.getId().toString())
+						.param("toAccount", jsmithSavings.getId().toString()))
+					.andExpect(status().isForbidden())
+					// rejected before the handler runs, so no form echoes the stored transaction
+					.andExpect(result -> assertNotNull(result.getResolvedException()));
 		}
 	}
 }
