@@ -132,7 +132,7 @@ public class SecurityControlsTest {
 	public void pagesExposeCsrfTokenForScripts() throws Exception {
 		String html = mvc.perform(get("/login")).andExpect(status().isOk())
 			.andReturn().getResponse().getContentAsString();
-		assertTrue(html.contains("name=\"_csrf\""), "login form carries the hidden _csrf field");
+		assertTrue(html.contains("type=\"hidden\" name=\"_csrf\""), "login form carries the hidden _csrf field");
 		assertTrue(html.contains("name=\"_csrf_header\""), "page exposes the CSRF header name for $.ajax");
 	}
 
