@@ -1,6 +1,9 @@
 package io.digisic.bank.test.junit.pii;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -19,9 +22,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,9 +39,11 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import io.digisic.bank.model.CreditCardApplication;
 import io.digisic.bank.model.UserProfile;
 import io.digisic.bank.model.security.Role;
 import io.digisic.bank.model.security.Users;
+import io.digisic.bank.service.CreditCardService;
 import io.digisic.bank.service.UserService;
 
 /*
@@ -55,6 +62,9 @@ public class PiiLogScrubbingTest {
 
 	@Autowired
 	private UserService userService;
+
+	@SpyBean
+	private CreditCardService ccService;
 
 	private MockMvc mvc;
 
@@ -126,7 +136,21 @@ public class PiiLogScrubbingTest {
 				.andReturn().getResponse().getContentAsString();
 		assertThat(creditApp).contains(maskedSsn).doesNotContain(normalizedSsn).doesNotContain(ssnDigits);
 
-		// 6. Log scrubbing: debug logging was active, yet nothing sensitive was written
+		// 6. Submitting the form (which only carries the masked SSN, and a tampered email) still sends the
+		//    customer's own full SSN and email to credit processing
+		doReturn(true).when(ccService).submitCreditApplication(any(), any());
+		mvc.perform(post("/credit/credit-app").session(session)
+				.param("ssn", maskedSsn)
+				.param("emailAddress", "someone.else@example.com")
+				.param("employmentStatus", "Employed")
+				.param("annualIncome", "50000"))
+				.andExpect(status().is3xxRedirection());
+		ArgumentCaptor<CreditCardApplication> submitted = ArgumentCaptor.forClass(CreditCardApplication.class);
+		verify(ccService).submitCreditApplication(any(), submitted.capture());
+		assertThat(submitted.getValue().getSsn()).isEqualTo(normalizedSsn);
+		assertThat(submitted.getValue().getEmailAddress()).isEqualTo(email);
+
+		// 7. Log scrubbing: debug logging was active, yet nothing sensitive was written
 		List<String> logLines = appender.list.stream()
 				.flatMap(e -> Stream.concat(Stream.of(e.getFormattedMessage()),
 						e.getArgumentArray() == null ? Stream.empty() : Stream.of(e.getArgumentArray()).map(String::valueOf)))
