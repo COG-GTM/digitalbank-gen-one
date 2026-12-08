@@ -241,7 +241,7 @@ public class AuditService {
 			return;
 		}
 		// Quote and neutralise control characters and quotes so values cannot forge log entries or keys.
-		String safe = value.toString().replaceAll("[\\p{Cntrl}\\p{Zl}\\p{Zp}]", "_").replace("\"", "'");
+		String safe = value.toString().replaceAll("[\\p{Cc}\\p{Zl}\\p{Zp}]", "_").replace("\"", "'");
 		line.append(key).append("=\"").append(safe).append("\" ");
 	}
 }
