@@ -1,5 +1,6 @@
 package io.digisic.bank.test.junit.audit;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,7 +15,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.lang.reflect.Method;
@@ -287,6 +290,26 @@ public class AuditTrailTest {
 		AuditEvent event = latest(AuditEventType.LOGIN_FAILURE, CUSTOMER);
 		assertEquals(AuditOutcome.FAILURE, event.getOutcome());
 		assertEquals("channel=WEB reason=SessionLimit", event.getDetails());
+
+		mvc.perform(formLogin(Constants.URI_LOGIN).user(CUSTOMER).password(randomPassword()))
+				.andExpect(redirectedUrl(Constants.URI_LOGIN_ERR));
+		assertEquals("channel=WEB reason=BadCredentialsException",
+				latest(AuditEventType.LOGIN_FAILURE, CUSTOMER).getDetails());
+		mvc.perform(get(Constants.URI_LOGIN_ERR)).andExpect(status().isOk())
+				.andExpect(content().string(containsString("alert-danger")));
+	}
+
+	@Test
+	void outOfRangeAmountsAndUnicodeLineBreaksAreKeptSafe() {
+		String target = "overflow-" + UUID.randomUUID();
+		auditService.record(AuditEventType.DEPOSIT, AuditOutcome.FAILURE, "kestrel\u2028forged", target,
+				new BigDecimal("1E+30"), "reason=Test");
+
+		AuditEvent event = awaitLatest(AuditEventType.DEPOSIT, e -> target.equals(e.getTarget()));
+		assertNull(event.getAmount());
+		assertTrue(event.getDetails().startsWith("amountOutOfRange=1000000000000000000000000000000"));
+		assertTrue(auditLog.list.stream().map(ILoggingEvent::getFormattedMessage)
+				.anyMatch(line -> line.contains(target) && line.contains("kestrel_forged")));
 	}
 
 	@Test
