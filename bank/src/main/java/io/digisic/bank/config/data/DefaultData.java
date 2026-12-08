@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.Ordered;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import com.github.javafaker.Faker;
 
@@ -67,6 +68,9 @@ public class DefaultData implements CommandLineRunner, Ordered {
 	
 	@Autowired
 	private TransactionCategoryRepository categoryRepository;
+	
+	@Autowired
+	private BCryptPasswordEncoder encoder;
 	
 	@Autowired
 	private UserService userService; 
@@ -148,7 +152,9 @@ public class DefaultData implements CommandLineRunner, Ordered {
 		}
 		else {
 			// Existing databases drop any earlier (published) seeded password
-			userService.changePassword(userService.findByUsername(ADMIN_API_USER_EMAIL), password);
+			Users admin = userService.findByUsername(ADMIN_API_USER_EMAIL);
+			if (!encoder.matches(password, admin.getPassword()))
+				userService.changePassword(admin, password);
 		}
 		
 		// Load Account Types if they do not exist
