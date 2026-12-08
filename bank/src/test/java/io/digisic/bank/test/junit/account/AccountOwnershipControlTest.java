@@ -27,6 +27,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.digisic.bank.model.Account;
+import io.digisic.bank.util.Constants;
+import io.digisic.bank.model.AccountTransaction;
 import io.digisic.bank.model.security.Users;
 import io.digisic.bank.service.AccountService;
 import io.digisic.bank.service.SampleDataService;
@@ -304,6 +306,14 @@ public class AccountOwnershipControlTest {
 
 	@Test
 	public void apiTransferUsingOverdraftWithinLimitIsAccepted() throws Exception {
+		// Seeded balances are random (possibly overdrawn); make sure the amount below is positive
+		BigDecimal seeded = accountService.getAccountById(jointChecking.getId()).getCurrentBalance();
+		if (seeded.signum() <= 0) {
+			AccountTransaction topUp = new AccountTransaction();
+			topUp.setAmount(new BigDecimal("100.00").subtract(seeded));
+			topUp.setTransactionType(accountService.getTransactionTypeByCode(Constants.ACCT_TRAN_TYPE_DEPOSIT_CODE));
+			accountService.creditTransaction(jointChecking, topUp);
+		}
 		Account from = accountService.getAccountById(jointChecking.getId());
 		BigDecimal toBefore = accountService.getAccountById(jsmithSavings.getId()).getCurrentBalance();
 		BigDecimal intoOverdraft = from.getCurrentBalance().add(from.getAccountType().getOverdraftLimit().divide(new BigDecimal("2")));

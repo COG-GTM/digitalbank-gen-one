@@ -70,9 +70,11 @@ public class AccountConcurrencyControlTest {
 				.filter(a -> a.getCoowner() == null)
 				.findFirst().orElseThrow(IllegalStateException::new);
 
-		if (balance(jointChecking).compareTo(new BigDecimal("100.00")) < 0) {
+		// Seeded balances are random (possibly overdrawn), so top up to at least $500
+		BigDecimal seeded = balance(jointChecking);
+		if (seeded.compareTo(new BigDecimal("100.00")) < 0) {
 			AccountTransaction topUp = new AccountTransaction();
-			topUp.setAmount(new BigDecimal("500.00"));
+			topUp.setAmount(new BigDecimal("500.00").subtract(seeded));
 			topUp.setTransactionType(accountService.getTransactionTypeByCode(Constants.ACCT_TRAN_TYPE_DEPOSIT_CODE));
 			accountService.creditTransaction(jointChecking, topUp);
 		}
