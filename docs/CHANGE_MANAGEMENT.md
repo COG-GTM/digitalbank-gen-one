@@ -110,8 +110,9 @@ of `.github/workflows/ci.yml`. Two layers stop a PR from weakening the gate it i
 
 ```bash
 cd bank
-JAVA_HOME=/path/to/jdk-11 mvn -B clean package -DskipUnitTests=false -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false
-# Same checks as CI: reports must exist (clean removes stale ones) and no test may be skipped.
-ls target/surefire-reports/TEST-*.xml && ! grep -l '<skipped' target/surefire-reports/TEST-*.xml && echo "gate OK"
+# Same checks as CI, chained so a build/test failure stops before "gate OK": reports must exist
+# (clean removes stale ones) and no test may be skipped.
+JAVA_HOME=/path/to/jdk-11 mvn -B clean package -DskipUnitTests=false -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false \
+  && ls target/surefire-reports/TEST-*.xml && ! grep -l '<skipped' target/surefire-reports/TEST-*.xml && echo "gate OK"
 # reports: bank/target/surefire-reports/
 ```
