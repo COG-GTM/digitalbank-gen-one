@@ -1,5 +1,6 @@
 package io.digisic.credit.model;
 
+import java.io.IOException;
 import java.util.Date;
 import javax.persistence.Column;
 import javax.persistence.Entity;
@@ -13,6 +14,10 @@ import org.springframework.format.annotation.DateTimeFormat;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonProperty.Access;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 
 import io.digisic.credit.util.Messages;
 import io.digisic.credit.util.Patterns;
@@ -43,6 +48,7 @@ public class UserProfile {
 	@NotEmpty (message=Messages.USER_SSN_REQUIRED)
 	@Pattern(regexp=Patterns.USER_SSN, message=Messages.USER_SSN_FORMAT)
 	@Column(nullable=false, unique=true)
+	@JsonSerialize(using = MaskedSsnSerializer.class)
 	private String ssn;
 	  
 	@NotNull (message=Messages.USER_DOB_REQUIRED)
@@ -405,6 +411,14 @@ public class UserProfile {
 			return "***-**-****";
 		
 		return "***-**-" + digits.substring(digits.length() - 4);
+	}
+	
+	static class MaskedSsnSerializer extends JsonSerializer<String> {
+		
+		@Override
+		public void serialize(String value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+			gen.writeString(maskSsn(value));
+		}
 	}
 	
 	public String toString() {

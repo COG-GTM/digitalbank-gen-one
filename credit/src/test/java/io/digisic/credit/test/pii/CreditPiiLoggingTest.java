@@ -9,6 +9,8 @@ import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -17,12 +19,17 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import ch.qos.logback.core.read.ListAppender;
+import io.digisic.credit.controller.UserController;
 import io.digisic.credit.jms.CreditConsumer;
 import io.digisic.credit.model.ApplicationNumberSeq;
 import io.digisic.credit.model.CreditApplication;
@@ -32,6 +39,7 @@ import io.digisic.credit.repository.UserRepository;
 import io.digisic.credit.service.CreditApplicationService;
 import io.digisic.credit.service.UserSecurityService;
 import io.digisic.credit.service.UserService;
+import io.digisic.credit.util.Constants;
 
 /*
  * Kestrel Bank RACM-06 / KB-DP-03: the credit service never writes SSNs, password hashes
@@ -47,17 +55,20 @@ public class CreditPiiLoggingTest {
 
 	private final Logger logger = (Logger) LoggerFactory.getLogger("io.digisic.credit");
 	private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+	private Level originalLevel;
 
 	@Before
 	public void setUp() {
 		appender.start();
 		logger.addAppender(appender);
+		originalLevel = logger.getLevel();
 		logger.setLevel(Level.DEBUG);
 	}
 
 	@After
 	public void tearDown() {
 		logger.detachAppender(appender);
+		logger.setLevel(originalLevel);
 	}
 
 	@Test
@@ -99,7 +110,9 @@ public class CreditPiiLoggingTest {
 		ReflectionTestUtils.setField(security, "userRepository", repository);
 		security.loadUserByUsername(user.getUsername());
 
-		List<String> lines = appender.list.stream().map(ILoggingEvent::getFormattedMessage).collect(Collectors.toList());
+		List<String> lines = appender.list.stream()
+				.map(e -> e.getFormattedMessage() + (e.getThrowableProxy() == null ? "" : " " + ThrowableProxyUtil.asString(e.getThrowableProxy())))
+				.collect(Collectors.toList());
 		assertThat(lines).anyMatch(l -> l.contains("New Credit Application"));
 		assertThat(lines).anyMatch(l -> l.contains("Normalize SSN"));
 		assertThat(lines).anyMatch(l -> l.contains("Load User by Username"));
@@ -128,11 +141,30 @@ public class CreditPiiLoggingTest {
 			System.setErr(originalErr);
 		}
 
-		List<String> lines = appender.list.stream().map(ILoggingEvent::getFormattedMessage).collect(Collectors.toList());
+		List<String> lines = appender.list.stream()
+				.map(e -> e.getFormattedMessage() + (e.getThrowableProxy() == null ? "" : " " + ThrowableProxyUtil.asString(e.getThrowableProxy())))
+				.collect(Collectors.toList());
 		assertThat(response).contains("ERROR");
 		assertThat(lines).anyMatch(l -> l.contains("Unable to parse application"));
 		assertThat(lines).noneMatch(l -> l.contains(SSN)).noneMatch(l -> l.contains(ADDRESS));
 		assertThat(err.toString("UTF-8")).doesNotContain(SSN).doesNotContain(ADDRESS);
+	}
+
+	@Test
+	public void profileJsonMasksSsnAndUpdateByIdIsAdminOnly() throws Exception {
+
+		UserProfile profile = profile();
+
+		String json = new ObjectMapper().writeValueAsString(profile);
+
+		assertThat(json).contains("***-**-4039").doesNotContain(SSN);
+		assertThat(profile.getSsn()).isEqualTo(SSN);
+		Method updateById = Arrays.stream(UserController.class.getMethods())
+				.filter(m -> m.getName().equals("updateUserProfile") && m.getParameterCount() == 2)
+				.findFirst().orElseThrow(AssertionError::new);
+		PreAuthorize rule = updateById.getAnnotation(PreAuthorize.class);
+		assertThat(rule).isNotNull();
+		assertThat(rule.value()).isEqualTo(Constants.HAS_ROLE_ADMIN);
 	}
 
 	@Test
