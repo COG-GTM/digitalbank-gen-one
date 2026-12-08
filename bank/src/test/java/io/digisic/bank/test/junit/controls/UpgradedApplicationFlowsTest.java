@@ -16,14 +16,23 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import java.util.Locale;
+
 import javax.servlet.RequestDispatcher;
+import javax.servlet.http.HttpServletRequest;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -42,6 +51,10 @@ class UpgradedApplicationFlowsTest {
 
 	private static final Pattern JQUERY_CORE_SCRIPT = Pattern.compile("src=\"[^\"]*/js/vendor/jquery-(\\d+\\.\\d+\\.\\d+)(\\.min)?\\.js\"");
 	private static final Pattern ACCOUNT_OPTION = Pattern.compile("<option value=\"(\\d+)\"");
+
+	@Autowired
+	@Qualifier("openApiLocaleFilter")
+	private FilterRegistrationBean<?> openApiLocaleFilter;
 
 	@Autowired
 	private MockMvc mvc;
@@ -158,11 +171,21 @@ class UpgradedApplicationFlowsTest {
 	}
 
 	@Test
-	void openApiDocsAreNotCachedPerRequestLocale() throws Exception {
-		assertThat(env.getProperty("springdoc.cache.disabled", Boolean.class)).isTrue();
+	void openApiDocsArePinnedToOneLocale() throws Exception {
+		assertThat(openApiLocaleFilter.getUrlPatterns()).contains("/v3/api-docs/*", "/v3/api-docs.yaml/*");
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v3/api-docs/api");
+		request.addHeader(HttpHeaders.ACCEPT_LANGUAGE, "fr-FR");
+		request.addPreferredLocale(Locale.FRANCE);
+		MockFilterChain chain = new MockFilterChain();
+		openApiLocaleFilter.getFilter().doFilter(request, new MockHttpServletResponse(), chain);
+		assertThat(chain.getRequest().getLocale()).isEqualTo(Locale.getDefault());
+		assertThat(((HttpServletRequest) chain.getRequest()).getHeader(HttpHeaders.ACCEPT_LANGUAGE)).isNull();
+
 		for (String locale : new String[] {"fr-FR", "de-DE", "x-kestrel-1"}) {
-			mvc.perform(get("/v3/api-docs/api").header("Accept-Language", locale))
-					.andExpect(status().isOk());
+			mvc.perform(get("/v3/api-docs/api").header(HttpHeaders.ACCEPT_LANGUAGE, locale))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.info.version").value("v1"))
+					.andExpect(jsonPath("$.components.securitySchemes.bearerToken").exists());
 		}
 	}
 
