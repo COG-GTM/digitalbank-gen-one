@@ -54,6 +54,7 @@ class UpgradedApplicationFlowsTest {
 				.andExpect(status().isOk())
 				.andExpect(content().string(org.hamcrest.Matchers.startsWith("/*! jQuery v3.7.1")));
 		mvc.perform(get("/js/vendor/jquery-ui-1.13.3.min.js")).andExpect(status().isOk());
+		mvc.perform(get("/css/images/ui-icons_444444_256x240.png")).andExpect(status().isOk());
 		mvc.perform(get("/js/vendor/jquery-1.12.4.js")).andExpect(status().isNotFound());
 		mvc.perform(get("/js/vendor/jquery-2.1.4.min.js")).andExpect(status().isNotFound());
 		mvc.perform(get("/js/vendor/jquery-1.11.3.min.js")).andExpect(status().isNotFound());
