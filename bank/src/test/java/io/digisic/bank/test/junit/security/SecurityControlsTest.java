@@ -141,7 +141,8 @@ public class SecurityControlsTest {
 
 	@Test
 	public void customerCannotReachAdminSurfaces() throws Exception {
-		for (String uri : new String[] {"/h2-console", "/swagger-ui.html", "/v2/api-docs", "/manager/promotions"}) {
+		for (String uri : new String[] {"/h2-console", "/swagger-ui.html", "/swagger-ui.html/", "/v2/api-docs", "/v2/api-docs/",
+				"/manager/promotions"}) {
 			mvc.perform(get(uri).with(user(CUSTOMER).roles("USER", "API"))).andExpect(status().isForbidden());
 		}
 	}

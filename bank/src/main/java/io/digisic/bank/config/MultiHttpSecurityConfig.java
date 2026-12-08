@@ -57,8 +57,9 @@ public class MultiHttpSecurityConfig {
 	private static final String[] ADMIN_SURFACES = {
 			
 			Constants.URI_H2_CONSOLE,
-	    	Constants.URI_SWAGGER_UI,
-	    	Constants.URI_SWAGGER_V2,
+	    	// "/**" also covers trailing-slash variants Spring MVC maps to the same handler
+	    	Constants.URI_SWAGGER_UI + "/**",
+	    	Constants.URI_SWAGGER_V2 + "/**",
 	    	Constants.URI_SWAGGER_RES,
 	    	Constants.URI_SWAGGER_CONF,
 	    	Constants.URI_MANAGER_RES
