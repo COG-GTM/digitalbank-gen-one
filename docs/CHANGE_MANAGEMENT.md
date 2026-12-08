@@ -43,7 +43,7 @@ and record the change in the change log. Until this is done, KB-CM-01 remains **
 | Require branches to be up to date before merging | On |
 | Require conversation resolution before merging | On |
 | Require signed commits | On (GPG, SSH or S/MIME; verified identity matching a Kestrel account) |
-| Require linear history | On |
+| Require linear history | On (allow **Squash and merge** only) |
 | Do not allow bypassing the above settings | On (applies to administrators) |
 | Allow force pushes / Allow deletions | Off |
 
@@ -84,7 +84,7 @@ gh api -X POST repos/<owner>/<repo>/branches/master/protection/required_signatur
 2. Open a pull request using the template; complete every section.
 3. `CI / build-and-test` must pass on the final commit.
 4. At least one independent reviewer approves; code owners approve owned paths.
-5. Merge via the pull request (squash or rebase; no direct pushes to `master`).
+5. Merge via the pull request using **Squash and merge** only (no direct pushes to `master`). Disable "Allow rebase merging" and "Allow merge commits" in repository settings: GitHub signs squash commits it creates, but "Rebase and merge" rewrites commits unsigned and cannot satisfy the signed-commits rule.
 6. Rollback: `git revert <merge-commit>` through the same PR process.
 
 ## 5. Running the gate locally
