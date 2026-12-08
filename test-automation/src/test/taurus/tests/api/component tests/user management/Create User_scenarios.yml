@@ -247,7 +247,7 @@ scenarios:
         headers:
           Authorization: Bearer ${authToken}
           Content-Type: application/json
-        body: '{ "address": "CALLE 4 D-33 VEGA BAJA LKS", "country": "US", "dob": "08/17/1956", "emailAddress": "Oliver.Rivas${__Random(100000000,999999999)}@gmail.com", "firstName": "Oliver", "gender": "M", "homePhone": "3069686467", "lastName": "Rivas", "locality": "Campobello", "mobilePhone": "", "password": "DEMO123!", "postalCode": "29322", "region": "SC", "ssn": "${__Random(100000000,999999999)}", "title": "Mr.", "workPhone": "3069686467" }'
+        body: '{ "address": "CALLE 4 D-33 VEGA BAJA LKS", "country": "US", "dob": "08/17/1956", "emailAddress": "Oliver.Rivas${__Random(100000000,999999999)}@gmail.com", "firstName": "Oliver", "gender": "M", "homePhone": "3069686467", "lastName": "Rivas", "locality": "Campobello", "mobilePhone": "", "password": "DEMO123!KESTREL", "postalCode": "29322", "region": "SC", "ssn": "${__Random(100000000,999999999)}", "title": "Mr.", "workPhone": "3069686467" }'
         assert:
          - contains:
            - '400'
@@ -277,7 +277,7 @@ scenarios:
         headers:
           Authorization: Bearer ${authToken}
           Content-Type: application/json
-        body: '{ "address": "VILLA ROCA 24 BO BARAHONA G5", "country": "US", "dob": "01/31/1975", "emailAddress": "Joey.Bowen${__Random(100000000,999999999)}@gmail.com", "firstName": "Joey", "gender": "M", "homePhone": "2765576174", "lastName": "Bowen", "locality": "Issaquah", "mobilePhone": "", "password": "DemoMMM!", "postalCode": "98027", "region": "WA", "ssn": "${__Random(100000000,999999999)}", "title": "Mr.", "workPhone": "2765576174" }'
+        body: '{ "address": "VILLA ROCA 24 BO BARAHONA G5", "country": "US", "dob": "01/31/1975", "emailAddress": "Joey.Bowen${__Random(100000000,999999999)}@gmail.com", "firstName": "Joey", "gender": "M", "homePhone": "2765576174", "lastName": "Bowen", "locality": "Issaquah", "mobilePhone": "", "password": "DemoMMM!Kestrel", "postalCode": "98027", "region": "WA", "ssn": "${__Random(100000000,999999999)}", "title": "Mr.", "workPhone": "2765576174" }'
         assert:
          - contains:
            - '400'
@@ -307,7 +307,7 @@ scenarios:
         headers:
           Authorization: Bearer ${authToken}
           Content-Type: application/json
-        body: '{ "address": "BOX 458 SAN ANTONIO", "country": "US", "dob": "10/08/1928", "emailAddress": "Micah.Stark${__Random(100000000,999999999)}@gmail.com", "firstName": "Micah", "gender": "M", "homePhone": "5093532648", "lastName": "Stark", "locality": "Lafayette", "mobilePhone": "", "password": "demo123!", "postalCode": "70598", "region": "LA", "ssn": "${__Random(100000000,999999999)}", "title": "Mr.", "workPhone": "5093532648" }'
+        body: '{ "address": "BOX 458 SAN ANTONIO", "country": "US", "dob": "10/08/1928", "emailAddress": "Micah.Stark${__Random(100000000,999999999)}@gmail.com", "firstName": "Micah", "gender": "M", "homePhone": "5093532648", "lastName": "Stark", "locality": "Lafayette", "mobilePhone": "", "password": "demo123!kestrel", "postalCode": "70598", "region": "LA", "ssn": "${__Random(100000000,999999999)}", "title": "Mr.", "workPhone": "5093532648" }'
         assert:
          - contains:
            - '400'
