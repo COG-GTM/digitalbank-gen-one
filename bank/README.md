@@ -13,6 +13,17 @@ Digital Bank is a sample application that was developed for exploratory purposes
 * Install [Apache Maven](https://maven.apache.org/install.html)
 * Install [Eclipse IDE](https://www.eclipse.org/ide/), [Spring Tools Suite](https://spring.io/tools) or [IntelliJ](https://www.jetbrains.com/idea/)
 
+## Secrets Configuration
+
+No secret has a committed default. Supply them as environment variables (or a git-ignored `.env` file for Docker Compose):
+
+* `DIGITALBANK_KEYSTORE_PASSWORD` - required for HTTPS (embedded server, Docker image, Docker Compose, Kubernetes). Without it, embedded HTTPS stops at startup.
+* `DIGITALBANK_KEYSTORE` - optional path to a rotated keystore (defaults to the bundled demo keystore `keystore/digisic.p12`, which is public and must be rotated before any non-local use).
+* `DIGITALBANK_JWT_SECRET` - API token signing key, at least 32 bytes (e.g. `openssl rand -base64 48`). If unset, a random key is generated at each start.
+* `DIGITALBANK_OBP_CONSUMER_KEY` - Open Banking consumer key, only when Open Banking is enabled.
+
+For local development without the keystore password, run `mvn spring-boot:run -Dspring-boot.run.profiles=local` (plain HTTP on http://localhost:8080/bank). `mvn clean verify` starts the app on HTTPS, so export `DIGITALBANK_KEYSTORE_PASSWORD` first.
+
 ## Executing Tests
 
 * JUnit Tests - Execute "mvn clean test"
@@ -45,6 +56,8 @@ Digital Bank can be deployed as a single standalone application service or be de
 * [Docker Compose Deployment](docker-compose)
   * Deploy Digital Bank as a full stack to enable all services.
   * Use 'docker-compose -f [DOCKER_COMPOSE_FILE_NAME]'.
+  * Set `DIGITALBANK_KEYSTORE_PASSWORD` (required) and optionally `DIGITALBANK_JWT_SECRET` / `DIGITALBANK_OBP_CONSUMER_KEY` in the shell or a git-ignored `.env` file first (see [Secrets Configuration](#secrets-configuration)).
+  * When upgrading, recreate the `digitalbank` volume (`docker-compose down -v`): it holds Tomcat's `conf` directory, so a volume created by an older image keeps the old `server.xml` with its committed keystore password.
     * [H2 In-Memory Database Deployment](docker-compose/docker-compose-h2.yml)
     * [MS SQL Server Database Deployment](docker-compose/docker-compose-mssql.yml)
     * [MySQL Database Deployment](docker-compose/docker-compose-mysql.yml)
