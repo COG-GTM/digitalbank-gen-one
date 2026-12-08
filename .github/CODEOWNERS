@@ -13,6 +13,8 @@
 # CI gate cannot be emptied by excluding or editing tests). One directory rule, so new or renamed
 # files cannot fall out of Security review.
 /bank/                                           @COG-GTM/kestrel-security
+# Bank prose docs are not built, packaged or executed: Platform may approve them.
+/bank/*.md                                       @COG-GTM/kestrel-platform
 # Deployment manifests and the JMS broker image: runtime hosts/credentials wiring (e.g. the
 # credit-service host) and the broker that bank and credit exchange credit applications through.
 /deploy/                                         @COG-GTM/kestrel-security
