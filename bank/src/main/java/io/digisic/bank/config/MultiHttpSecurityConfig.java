@@ -125,9 +125,6 @@ public class MultiHttpSecurityConfig {
 		@Value("${io.digisic.dev.admin-surfaces-public:false}")
 		private boolean devAdminSurfacesPublic;
 		
-		@Value("${spring.h2.console.path:/h2-console}")
-		private String h2ConsolePath;
-		
 		static String resolveRememberMeKey(String configuredKey) {
 			
 			if (configuredKey != null && !configuredKey.trim().isEmpty())
@@ -153,13 +150,11 @@ public class MultiHttpSecurityConfig {
         		LOG.warn("io.digisic.dev.admin-surfaces-public=true: H2 console, Swagger and /manager are anonymous. Never enable outside local development.");
         	
         	// The H2 console's own forms cannot carry the Spring Security CSRF token; access is still ADMIN-only
-        	String h2Console = h2ConsolePath + "/**";
-        	http.csrf().ignoringAntMatchers(Constants.URI_H2_CONSOLE, h2Console);
+        	http.csrf().ignoringAntMatchers(Constants.URI_H2_CONSOLE);
         	
         	http.cors().disable()
 				.authorizeRequests()
 					.antMatchers(PUBLIC).permitAll()
-					.antMatchers(h2Console).access(devAdminSurfacesPublic ? "permitAll" : "hasRole('" + Patterns.ROLE_ADMIN + "')")
 					.antMatchers(ADMIN_SURFACES).access(devAdminSurfacesPublic ? "permitAll" : "hasRole('" + Patterns.ROLE_ADMIN + "')")
 					.anyRequest().hasRole(Patterns.ROLE_USER)
 					.and()
