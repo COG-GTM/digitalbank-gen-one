@@ -67,14 +67,16 @@ public class JwtTokenProvider {
 		}
 		
 		byte[] key = configuredSecret.getBytes(StandardCharsets.UTF_8);
+		String trimmed = configuredSecret.trim();
+		int effectiveBytes = trimmed.getBytes(StandardCharsets.UTF_8).length;
 		
-		if (key.length < MIN_KEY_BYTES) {
+		// Surrounding whitespace (e.g. 32 spaces) adds no key material, so it does not count toward the minimum
+		if (effectiveBytes < MIN_KEY_BYTES) {
 			throw new IllegalStateException("JWT signing secret (" + Constants.API_JWT_SECRET + " / DIGITALBANK_JWT_SECRET) "
-					+ "must be at least 256 bits (" + MIN_KEY_BYTES + " bytes); configured secret is " + (key.length * 8) + " bits");
+					+ "must be at least 256 bits (" + MIN_KEY_BYTES + " bytes); configured secret is " + (effectiveBytes * 8) + " bits excluding surrounding whitespace");
 		}
 		
 		// Also catch the published key with surrounding whitespace (e.g. a trailing newline from --from-file) or as Base64 text
-		String trimmed = configuredSecret.trim();
 		List<byte[]> candidates = new ArrayList<>();
 		candidates.add(trimmed.getBytes(StandardCharsets.UTF_8));
 		try {

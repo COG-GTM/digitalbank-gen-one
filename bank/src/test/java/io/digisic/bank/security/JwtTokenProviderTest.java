@@ -136,6 +136,16 @@ class JwtTokenProviderTest {
 	}
 
 	@Test
+	void whitespaceOnlyKeyFailsStartup() {
+		runner.withInitializer(ctx -> ctx.getEnvironment().getPropertySources().addFirst(new MapPropertySource("blank-key",
+				Collections.<String, Object>singletonMap(Constants.API_JWT_SECRET, String.join("", Collections.nCopies(JwtTokenProvider.MIN_KEY_BYTES, " "))))))
+			.run(ctx -> {
+				assertThat(ctx).hasFailed();
+				assertThat(ctx.getStartupFailure()).hasStackTraceContaining("must be at least 256 bits");
+			});
+	}
+
+	@Test
 	void legacyKeyWithTrailingNewlineOrAsBase64FailsStartup() throws Exception {
 		byte[] legacy = LegacyJwtKey.fromGitHistory();
 		for (String variant : new String[] { new String(legacy, StandardCharsets.UTF_8) + "\n", Base64.getEncoder().encodeToString(legacy) }) {
