@@ -20,7 +20,7 @@ import io.swagger.v3.oas.models.servers.Server;
 @Configuration
 public class SwaggerConfig {
 	
-	private static final String JWT_TOKEN_REF = "Bearer %token";
+	private static final String JWT_TOKEN_REF = "bearerToken";
 	
 	@Bean
 	public GroupedOpenApi api() {
@@ -37,6 +37,7 @@ public class SwaggerConfig {
 				.servers(List.of(new Server().url(contextPath)))
 				.info(new Info()
 						.title("Digital Credit API")
+						.version("v1")
 						.description("Digital Credit API provides Administration and User functionality through API Endpoints.")
 						.termsOfService("Terms of Service")
 						.contact(new Contact().name("Digital Credit").url("www.demo.io").email("digitalcredit@demo.io"))
