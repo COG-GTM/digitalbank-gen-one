@@ -303,6 +303,21 @@ public class AccountOwnershipControlTest {
 	}
 
 	@Test
+	public void apiTransferUsingOverdraftWithinLimitIsAccepted() throws Exception {
+		Account from = accountService.getAccountById(jointChecking.getId());
+		BigDecimal toBefore = accountService.getAccountById(jsmithSavings.getId()).getCurrentBalance();
+		BigDecimal intoOverdraft = from.getCurrentBalance().add(from.getAccountType().getOverdraftLimit().divide(new BigDecimal("2")));
+
+		mvc.perform(post("/api/v1/account/" + jointChecking.getId() + "/transfer")
+					.header("Authorization", "Bearer " + apiToken(jsmith))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content("{\"toAccountId\":" + jsmithSavings.getId() + ",\"amount\":" + intoOverdraft.toPlainString() + "}"))
+				.andExpect(status().isOk());
+
+		assertEquals(0, toBefore.add(intoOverdraft).compareTo(accountService.getAccountById(jsmithSavings.getId()).getCurrentBalance()));
+	}
+
+	@Test
 	public void apiTransferWithinLimitStillWorks() throws Exception {
 		BigDecimal fromBefore = accountService.getAccountById(jsmithSavings.getId()).getCurrentBalance();
 		BigDecimal toBefore = accountService.getAccountById(jointChecking.getId()).getCurrentBalance();
