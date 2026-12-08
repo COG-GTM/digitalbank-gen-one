@@ -35,9 +35,15 @@ jobs:
       - name: Build and run unit tests
         run: mvn -B -ntp package -DbuildNumber=${{ github.run_number }} -DskipUnitTests=false -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false
 
-      - name: Fail if any test was skipped
+      - name: Fail if any test was skipped or a security smoke suite did not run
         run: |
           ls target/surefire-reports/TEST-*.xml
+          for t in ApplicationContextSmokeTest WebSecuritySmokeTest ApiSecuritySmokeTest; do
+            if [ ! -f "target/surefire-reports/TEST-io.digisic.bank.test.unit.$t.xml" ]; then
+              echo "::error::Required security smoke suite $t did not run"
+              exit 1
+            fi
+          done
           if grep -l '<skipped' target/surefire-reports/TEST-*.xml; then
             echo "::error::Skipped tests do not count as passing the gate"
             exit 1

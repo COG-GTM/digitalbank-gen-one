@@ -121,9 +121,10 @@ this order so the rollout PR itself can merge:
 
 ```bash
 cd bank
-# Same checks as CI, chained so a build/test failure stops before "gate OK": reports must exist
-# (clean removes stale ones) and no test may be skipped.
+# Same checks as CI, chained so a build/test failure stops before "gate OK": the three security
+# smoke suite reports must exist (clean removes stale ones) and no test may be skipped.
 JAVA_HOME=/path/to/jdk-11 mvn -B clean package -DskipUnitTests=false -DskipTests=false -Dmaven.test.skip=false -Dmaven.test.failure.ignore=false \
-  && ls target/surefire-reports/TEST-*.xml && ! grep -l '<skipped' target/surefire-reports/TEST-*.xml && echo "gate OK"
+  && ls target/surefire-reports/TEST-io.digisic.bank.test.unit.{ApplicationContext,WebSecurity,ApiSecurity}SmokeTest.xml \
+  && ! grep -l '<skipped' target/surefire-reports/TEST-*.xml && echo "gate OK"
 # reports: bank/target/surefire-reports/
 ```
