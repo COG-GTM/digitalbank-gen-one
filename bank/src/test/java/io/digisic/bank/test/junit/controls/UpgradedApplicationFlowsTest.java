@@ -1,0 +1,130 @@
+package io.digisic.bank.test.junit.controls;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithUserDetails;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import io.digisic.bank.service.SampleDataService;
+
+/**
+ * KB-VM-01: the application still boots and serves login, dashboard, transfer, Swagger and the JWT API on
+ * Spring Boot 2.7.18, and every page loads exactly one supported jQuery 3.x build.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class UpgradedApplicationFlowsTest {
+
+	private static final Pattern JQUERY_CORE_SCRIPT = Pattern.compile("src=\"[^\"]*/js/vendor/jquery-(\\d+\\.\\d+\\.\\d+)(\\.min)?\\.js\"");
+	private static final Pattern ACCOUNT_OPTION = Pattern.compile("<option value=\"(\\d+)\"");
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Test
+	void loginPageLoadsOnlyJquery371() throws Exception {
+		String html = mvc.perform(get("/login")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+		assertThat(jqueryVersions(html)).containsExactly("3.7.1");
+	}
+
+	@Test
+	void vulnerableJqueryBuildsAreNoLongerServed() throws Exception {
+		mvc.perform(get("/js/vendor/jquery-3.7.1.min.js"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(org.hamcrest.Matchers.startsWith("/*! jQuery v3.7.1")));
+		mvc.perform(get("/js/vendor/jquery-ui-1.13.3.min.js")).andExpect(status().isOk());
+		mvc.perform(get("/js/vendor/jquery-1.12.4.js")).andExpect(status().isNotFound());
+		mvc.perform(get("/js/vendor/jquery-2.1.4.min.js")).andExpect(status().isNotFound());
+		mvc.perform(get("/js/vendor/jquery-1.11.3.min.js")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void seededUserCanLogIn() throws Exception {
+		mvc.perform(formLogin("/login").user(SampleDataService.SMPL_MALE_EMAIL).password(SampleDataService.SMPL_COMMON_PASSWORD))
+				.andExpect(authenticated())
+				.andExpect(redirectedUrl("/home"));
+	}
+
+	@Test
+	@WithUserDetails("jsmith@demo.io")
+	void dashboardRendersWithJquery371() throws Exception {
+		String html = mvc.perform(get("/home")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+		assertThat(html).contains("Account Balance Summary");
+		assertThat(jqueryVersions(html)).containsExactly("3.7.1");
+	}
+
+	@Test
+	@WithUserDetails("jsmith@demo.io")
+	void transferBetweenAccountsSucceeds() throws Exception {
+		String html = mvc.perform(get("/account/xfer-between")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		List<String> accounts = new ArrayList<>();
+		Matcher m = ACCOUNT_OPTION.matcher(html);
+		while (m.find()) {
+			accounts.add(m.group(1));
+		}
+		assertThat(accounts).hasSizeGreaterThanOrEqualTo(2);
+
+		mvc.perform(post("/account/xfer-between")
+					.param("fromAccount", accounts.get(0))
+					.param("toAccount", accounts.get(1))
+					.param("amount", "1.00"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrlPattern("*-view?selectSwitch=" + accounts.get(1)));
+	}
+
+	@Test
+	void openApiDocsReplaceSpringfox() throws Exception {
+		mvc.perform(get("/v3/api-docs/api"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.paths['/api/v1/auth']").exists());
+		mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
+	}
+
+	@Test
+	void jwtApiAuthenticationWorks() throws Exception {
+		String body = mvc.perform(post("/api/v1/auth")
+					.param("username", SampleDataService.SMPL_MALE_EMAIL)
+					.param("password", SampleDataService.SMPL_COMMON_PASSWORD))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		String token = new ObjectMapper().readTree(body).path("authToken").asText();
+		assertThat(token).isNotBlank();
+
+		mvc.perform(get("/api/v1/user/profile").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.emailAddress").value(SampleDataService.SMPL_MALE_EMAIL));
+		mvc.perform(get("/api/v1/user/profile").header("Authorization", "Bearer " + token + "x"))
+				.andExpect(status().isBadRequest());
+	}
+
+	private static List<String> jqueryVersions(String html) {
+		List<String> versions = new ArrayList<>();
+		Matcher m = JQUERY_CORE_SCRIPT.matcher(html);
+		while (m.find()) {
+			versions.add(m.group(1));
+		}
+		return versions;
+	}
+}
