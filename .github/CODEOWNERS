@@ -25,6 +25,12 @@
 /bank/src/main/java/io/digisic/bank/model/security/      @COG-GTM/kestrel-security
 # Container TLS connector and the image build that installs it.
 /bank/src/main/resources/server.xml              @COG-GTM/kestrel-security
+# Browser pages that collect credentials, and the shared script/style includes they load.
+/bank/src/main/resources/templates/login.html    @COG-GTM/kestrel-security
+/bank/src/main/resources/templates/signup.html   @COG-GTM/kestrel-security
+/bank/src/main/resources/templates/register.html @COG-GTM/kestrel-security
+/bank/src/main/resources/templates/password.html @COG-GTM/kestrel-security
+/bank/src/main/resources/templates/common/sections.html  @COG-GTM/kestrel-security
 /bank/Dockerfile                                 @COG-GTM/kestrel-security
 
 # Build, dependencies and change-management controls
