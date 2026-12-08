@@ -1,12 +1,16 @@
 package io.digisic.bank.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Properties;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.boot.web.servlet.server.ConfigurableServletWebServerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
@@ -46,17 +50,31 @@ class KeystorePasswordConfigTest {
 	}
 
 	@Test
-	void httpsWithoutKeystorePasswordFailsStartup() {
+	@SuppressWarnings("unchecked")
+	void embeddedHttpsWithoutKeystorePasswordFailsStartup() {
 		noPassword.withPropertyValues("server.ssl.enabled=true").run(ctx -> {
-			assertThat(ctx).hasFailed();
-			assertThat(ctx.getStartupFailure()).hasRootCauseInstanceOf(IllegalStateException.class);
-			assertThat(ctx.getStartupFailure().getCause()).hasMessageContaining(RestClientCertificateConfig.KEYSTORE_PASSWORD_ENV);
+			WebServerFactoryCustomizer<ConfigurableServletWebServerFactory> customizer = ctx.getBean(WebServerFactoryCustomizer.class);
+
+			assertThatThrownBy(() -> customizer.customize(new TomcatServletWebServerFactory()))
+					.isInstanceOf(IllegalStateException.class)
+					.hasMessageContaining(RestClientCertificateConfig.KEYSTORE_PASSWORD_ENV);
 		});
 	}
 
 	@Test
-	void plainHttpWithoutKeystorePasswordStarts() {
+	@SuppressWarnings("unchecked")
+	void embeddedPlainHttpWithoutKeystorePasswordStarts() {
 		noPassword.withPropertyValues("server.ssl.enabled=false").run(ctx -> {
+			WebServerFactoryCustomizer<ConfigurableServletWebServerFactory> customizer = ctx.getBean(WebServerFactoryCustomizer.class);
+
+			customizer.customize(new TomcatServletWebServerFactory());
+		});
+	}
+
+	@Test
+	void missingKeystorePasswordOnlyDisablesDigitalCreditMutualTls() {
+		// e.g. a WAR in an external Tomcat whose own server.xml terminates HTTPS
+		noPassword.withPropertyValues("server.ssl.enabled=true").run(ctx -> {
 			assertThat(ctx).hasNotFailed();
 			assertThat(ctx).hasSingleBean(RestTemplate.class);
 		});

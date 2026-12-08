@@ -11,6 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.boot.web.servlet.server.ConfigurableServletWebServerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
@@ -34,14 +36,21 @@ public class RestClientCertificateConfig {
 	@Value("${server.ssl.enabled:false}")
 	private boolean sslEnabled;
 	
+	// Embedded server only: a WAR in an external Tomcat gets its HTTPS keystore from server.xml
+	@Bean
+	public WebServerFactoryCustomizer<ConfigurableServletWebServerFactory> requireKeystorePassword() {
+		return factory -> {
+			if (sslEnabled && keystorePassword.isEmpty()) {
+				throw new IllegalStateException(KEYSTORE_PASSWORD_ENV + " is not set. HTTPS (server.ssl.enabled=true) requires the keystore "
+						+ "password from the environment; no default is shipped. For local development run with the 'local' profile.");
+			}
+		};
+	}
+	
 	@Bean
     public RestTemplate restTemplate(RestTemplateBuilder builder) throws Exception {
 
 		if (keystorePassword.isEmpty()) {
-			if (sslEnabled) {
-				throw new IllegalStateException(KEYSTORE_PASSWORD_ENV + " is not set. HTTPS (server.ssl.enabled=true) requires the keystore "
-						+ "password from the environment; no default is shipped. For local development run with the 'local' profile.");
-			}
 			LOG.warn(KEYSTORE_PASSWORD_ENV + " is not set; Digital Credit client-certificate (mutual TLS) calls are disabled.");
 			return builder.build();
 		}
