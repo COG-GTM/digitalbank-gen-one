@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -469,6 +470,19 @@ public class AuditTrailTest {
 			LockSupport.parkNanos(100_000_000L);
 		}
 		throw new AssertionError("no matching " + type + " audit event was written");
+	}
+
+	@Test
+	void apiLoginOnAnEncodedPathIsRecordedAsApiLogin() throws Exception {
+		apiLogin(CUSTOMER, customerPassword);
+		Long previous = latest(AuditEventType.LOGIN_SUCCESS, CUSTOMER).getId();
+
+		mvc.perform(post(URI.create(Constants.URI_API_AUTH.replace("auth", "%61uth")))
+				.param("username", CUSTOMER).param("password", customerPassword)).andExpect(status().isOk());
+
+		AuditEvent login = latest(AuditEventType.LOGIN_SUCCESS, CUSTOMER);
+		assertTrue(login.getId() > previous);
+		assertEquals("channel=API method=PASSWORD", login.getDetails());
 	}
 
 	private AuditEvent latest(AuditEventType type, String actor) {
