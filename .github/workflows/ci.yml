@@ -40,8 +40,15 @@ jobs:
         run: |
           ls target/surefire-reports/TEST-*.xml
           for t in ApplicationContextSmokeTest WebSecuritySmokeTest ApiSecuritySmokeTest; do
-            if [ ! -f "target/surefire-reports/TEST-io.digisic.bank.test.unit.$t.xml" ]; then
+            r="target/surefire-reports/TEST-io.digisic.bank.test.unit.$t.xml"
+            if [ ! -f "$r" ]; then
               echo "::error::Required security smoke suite $t did not run"
+              exit 1
+            fi
+            if ! grep -Eq '<testsuite [^>]*tests="[1-9][0-9]*"' "$r" \
+              || ! grep -Eq '<testsuite [^>]*errors="0"' "$r" \
+              || ! grep -Eq '<testsuite [^>]*failures="0"' "$r"; then
+              echo "::error::Required security smoke suite $t ran no tests or did not pass"
               exit 1
             fi
           done
