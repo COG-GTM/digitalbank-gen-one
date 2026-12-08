@@ -6,8 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import javax.annotation.PreDestroy;
@@ -52,14 +53,16 @@ public class AuditService {
 	private static final Logger AUDIT = LoggerFactory.getLogger("AUDIT");
 	private static final String CORRELATION_ATTR = AuditService.class.getName() + ".correlationId";
 	private static final Pattern SAFE_CORRELATION_ID = Pattern.compile("[A-Za-z0-9._-]{1,64}");
+	private static final int MAX_QUEUED_WRITES = 10_000;
 
 	private final AuditTrailRepository auditTrailRepository;
 	private final TransactionTemplate independentTransaction;
-	private final ExecutorService asyncWriter = Executors.newSingleThreadExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "kestrel-audit-writer");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ExecutorService asyncWriter = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
+			new LinkedBlockingQueue<>(MAX_QUEUED_WRITES), runnable -> {
+				Thread thread = new Thread(runnable, "kestrel-audit-writer");
+				thread.setDaemon(true);
+				return thread;
+			});
 
 	public AuditService(AuditTrailRepository auditTrailRepository, PlatformTransactionManager transactionManager) {
 		this.auditTrailRepository = auditTrailRepository;
@@ -150,7 +153,11 @@ public class AuditService {
 		try {
 			asyncWriter.execute(() -> persist(event));
 		} catch (RejectedExecutionException e) {
-			persist(event);
+			if (asyncWriter.isShutdown()) {
+				persist(event);
+			} else {
+				AUDIT.error(format(event) + " persisted=false error=AuditQueueFull");
+			}
 		}
 	}
 
