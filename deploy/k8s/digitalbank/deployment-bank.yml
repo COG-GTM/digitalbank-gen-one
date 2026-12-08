@@ -81,7 +81,6 @@ spec:
                 secretKeyRef:
                   name: digitalbank-secrets
                   key: jwt-secret
-                  optional: true
             # Open Banking API Service
             # Set to "true" only after adding obp-consumer-key to digitalbank-secrets
             - name: IO_DIGISIC_BANK_OBP_ENABLED

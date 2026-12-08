@@ -19,10 +19,13 @@ deployApps () {
     #     --from-file=jwt-secret=$HOME/.kestrel-secrets/jwt-secret \
     #     --from-file=obp-consumer-key=$HOME/.kestrel-secrets/obp-consumer-key
     # Pipe instead of $(...) so the value never appears in a bash -x trace
-    if ! kubectl -n digibank get secret digitalbank-secrets -o jsonpath='{.data.keystore-password}' 2>/dev/null | grep -q .; then
-        echo "`date +%c` [ERROR]: secret digibank/digitalbank-secrets with key keystore-password is required"
-        exit 1
-    fi
+    # jwt-secret is required too: pods must share one signing key or tokens fail across pods during rolling updates
+    for key in keystore-password jwt-secret; do
+        if ! kubectl -n digibank get secret digitalbank-secrets -o jsonpath="{.data.$key}" 2>/dev/null | grep -q .; then
+            echo "`date +%c` [ERROR]: secret digibank/digitalbank-secrets with key $key is required"
+            exit 1
+        fi
+    done
     kubectl apply -f deployment-broker.yml
     sleep 3
     kubectl apply -f deployment-credit.yml

@@ -19,7 +19,7 @@ No secret has a committed default. Supply them as environment variables (or a gi
 
 * `DIGITALBANK_KEYSTORE_PASSWORD` - required for HTTPS (embedded server, Docker image, Docker Compose, Kubernetes). Without it, embedded HTTPS stops at startup.
 * `DIGITALBANK_KEYSTORE` - optional path to a rotated keystore (defaults to the bundled demo keystore `keystore/digisic.p12`, which is public and must be rotated before any non-local use).
-* `DIGITALBANK_JWT_SECRET` - API token signing key, at least 32 bytes (e.g. `openssl rand -base64 48`). If unset, a random key is generated at each start.
+* `DIGITALBANK_JWT_SECRET` - API token signing key, at least 32 bytes (e.g. `openssl rand -base64 48`). If unset, a random key is generated at each start (single-instance only; `deploy-digibank.sh` requires it on Kubernetes so all pods share one key).
 * `DIGITALBANK_OBP_CONSUMER_KEY` - Open Banking consumer key. The Compose and Kubernetes manifests set the Open Banking flag (`io.digisic.bank.obp.enabled`) off until you supply it (Compose: also set `DIGITALBANK_OBP_ENABLED=true`; Kubernetes: set `IO_DIGISIC_BANK_OBP_ENABLED` and `IO_DIGISIC_BANK_OBP_HOST`).
 
 For local development without the keystore password, run `cd bank && mvn spring-boot:run -Dspring-boot.run.profiles=local` (plain HTTP on http://127.0.0.1:8080/bank). `mvn clean verify` starts the app on HTTPS, so export `DIGITALBANK_KEYSTORE_PASSWORD` first.
@@ -57,7 +57,7 @@ Digital Bank can be deployed as a single standalone application service or be de
   * Deploy Digital Bank as a full stack to enable all services.
   * Use 'docker-compose -f [DOCKER_COMPOSE_FILE_NAME]'.
   * Set `DIGITALBANK_KEYSTORE_PASSWORD` (required) and optionally `DIGITALBANK_JWT_SECRET` / `DIGITALBANK_OBP_CONSUMER_KEY` in the shell or a git-ignored `.env` file first (see [Secrets Configuration](#secrets-configuration)).
-  * When upgrading, a `digitalbank` volume created by an older image keeps the old `server.xml` (with its committed keystore password). Refresh only that file so your `digitalbank.properties` overrides survive: `docker run --rm -v <project>_digitalbank:/conf digisic/digitalbank:latest cp /usr/local/tomcat/conf/server.xml /conf/server.xml`, and delete any `server.ssl.key-store-password` line from `digitalbank.properties` in the volume. Do not use `docker-compose down -v`, which also deletes the database volumes.
+  * When upgrading, a `digitalbank` volume created by an older image keeps the old `server.xml` (with its committed keystore password). Refresh only that file so your `digitalbank.properties` overrides survive: pull the new image first (`docker-compose pull digitalbank`), then `docker run --rm -v <project>_digitalbank:/conf digisic/digitalbank:latest cp /usr/local/tomcat/conf/server.xml /conf/server.xml`. In the volume's `digitalbank.properties`, replace the `server.ssl.key-store` and `server.ssl.key-store-password` lines with the new image's `${DIGITALBANK_KEYSTORE:...}` / `${DIGITALBANK_KEYSTORE_PASSWORD}` lines. Do not use `docker-compose down -v`, which also deletes the database volumes.
     * [H2 In-Memory Database Deployment](docker-compose/docker-compose-h2.yml)
     * [MS SQL Server Database Deployment](docker-compose/docker-compose-mssql.yml)
     * [MySQL Database Deployment](docker-compose/docker-compose-mysql.yml)
