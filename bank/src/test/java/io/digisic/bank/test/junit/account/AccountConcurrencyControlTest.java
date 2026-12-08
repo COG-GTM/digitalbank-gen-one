@@ -90,21 +90,24 @@ public class AccountConcurrencyControlTest {
 
 	private static List<Outcome> runConcurrently(List<Callable<Outcome>> tasks) throws Exception {
 		ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
-		CountDownLatch start = new CountDownLatch(1);
-		List<Future<Outcome>> futures = new ArrayList<>();
-		for (Callable<Outcome> task : tasks) {
-			futures.add(pool.submit(() -> {
-				start.await();
-				return task.call();
-			}));
+		try {
+			CountDownLatch start = new CountDownLatch(1);
+			List<Future<Outcome>> futures = new ArrayList<>();
+			for (Callable<Outcome> task : tasks) {
+				futures.add(pool.submit(() -> {
+					start.await();
+					return task.call();
+				}));
+			}
+			start.countDown();
+			List<Outcome> outcomes = new ArrayList<>();
+			for (Future<Outcome> future : futures) {
+				outcomes.add(future.get(60, TimeUnit.SECONDS));
+			}
+			return outcomes;
+		} finally {
+			pool.shutdownNow();
 		}
-		start.countDown();
-		List<Outcome> outcomes = new ArrayList<>();
-		for (Future<Outcome> future : futures) {
-			outcomes.add(future.get(60, TimeUnit.SECONDS));
-		}
-		pool.shutdown();
-		return outcomes;
 	}
 
 	@Test
