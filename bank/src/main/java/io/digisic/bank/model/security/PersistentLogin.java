@@ -21,7 +21,7 @@ public class PersistentLogin {
 	@Column(length=64, nullable=false)
 	private String series;
 
-	@Column(length=64, nullable=false)
+	@Column(nullable=false)
 	private String username;
 
 	@Column(length=64, nullable=false)
