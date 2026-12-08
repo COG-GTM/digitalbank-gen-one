@@ -23,6 +23,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.digisic.bank.audit.AuditEventType;
+import io.digisic.bank.audit.AuditOutcome;
+import io.digisic.bank.audit.AuditService;
 import io.digisic.bank.exception.RestBadRequestException;
 import io.digisic.bank.exception.RestForbiddenException;
 import io.digisic.bank.exception.RestNotAcceptableException;
@@ -49,6 +52,9 @@ public class AccountController extends CommonController {
 	
 	@Autowired
 	AccountService accountService;
+	
+	@Autowired
+	private AuditService auditService;
 	
 	
 	/*
@@ -385,6 +391,8 @@ public class AccountController extends CommonController {
 			BigDecimal maxAvailable = account.getCurrentBalance().add(account.getAccountType().getOverdraftLimit());
 			
 			if (transaction.getAmount().compareTo(maxAvailable) == 1) {
+				auditService.record(AuditEventType.WITHDRAWAL, AuditOutcome.FAILURE, 
+						String.valueOf(account.getAccountNumber()), transaction.getAmount(), "reason=OverLimit");
 				throw new RestNotAcceptableException ("The withdraw amount ($" 
 						 							  + transaction.getAmount()
 						 							  + ") is greater than the available balance ($"
@@ -419,14 +427,24 @@ public class AccountController extends CommonController {
 										   @RequestBody @Valid TransferFunds transfer){
 		
 		Users authUser = getAuthenticatedUser();
-		Account fromAccount = getAccountById(id);
-		Account toAccount = getAccountById(transfer.getToAccountId());
+		Account fromAccount;
+		Account toAccount;
+		try {
+			fromAccount = getAccountById(id);
+			toAccount = getAccountById(transfer.getToAccountId());
+		} catch (RestBadRequestException | RestObjectNotFoundException e) {
+			auditService.record(AuditEventType.TRANSFER, AuditOutcome.FAILURE, "accountId=" + id, transfer.getAmount(),
+					"toAccountId=" + transfer.getToAccountId() + " reason=AccountNotFound");
+			throw e;
+		}
 		AccountTransaction transaction = new AccountTransaction();
 		transaction.setAmount(transfer.getAmount());
 		
 		// If this is not an ADMIN user, then make sure the account belongs to the user
 		if (!hasRole(authUser, Role.ROLE_ADMIN)) {
 			if (!(fromAccount.getOwner().getId() == authUser.getId() || fromAccount.getCoowner().getId() == authUser.getId())) {
+				auditService.record(AuditEventType.TRANSFER, AuditOutcome.FAILURE, String.valueOf(fromAccount.getAccountNumber()),
+						transfer.getAmount(), "toAccount=" + toAccount.getAccountNumber() + " reason=Forbidden");
 				throw new RestForbiddenException(Messages.ACCESS_FORBIDDEN);
 			}
 		}

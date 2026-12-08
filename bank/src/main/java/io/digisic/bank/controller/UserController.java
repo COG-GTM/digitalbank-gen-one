@@ -13,6 +13,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +25,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
+import io.digisic.bank.audit.AuditEventType;
+import io.digisic.bank.audit.AuditOutcome;
+import io.digisic.bank.audit.AuditService;
 import io.digisic.bank.exception.RestNotAcceptableException;
 import io.digisic.bank.model.UserProfile;
 import io.digisic.bank.model.security.Users;
@@ -49,6 +53,9 @@ public class UserController extends CommonController{
 	
 	@Autowired
 	AccountService accountService;
+	
+	@Autowired
+	AuditService auditService;
 	
 	
 	/*
@@ -86,6 +93,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Create a new User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PostMapping(Constants.URI_API_USR)
 	public ResponseEntity<?> createNewUser(@RequestParam(defaultValue=Patterns.ROLE_USER)
@@ -111,6 +119,9 @@ public class UserController extends CommonController{
 		
 		LOG.debug("REST Create User -> Create user with username = '" + user.getUserProfile().getEmailAddress() + "'");
 		userService.createUser(user, userService.findRoleName(role));
+		if (!Patterns.ROLE_USER.equalsIgnoreCase(role)) {
+			auditService.record(AuditEventType.ADMIN_ROLE_ADD, AuditOutcome.SUCCESS, user.getUsername(), null, "role=" + role + " onCreate=true");
+		}
 		
 		// build location header for newly created user
 		URI location = ServletUriComponentsBuilder.fromCurrentServletMapping()
@@ -247,6 +258,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Add new Authority for User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_ROLE)
 	public ResponseEntity<?> addAuthority(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
@@ -263,6 +275,7 @@ public class UserController extends CommonController{
 		
 		// Add Role
 		userService.addRole(user, selRole);
+		auditService.record(AuditEventType.ADMIN_ROLE_ADD, AuditOutcome.SUCCESS, user.getUsername(), null, "role=" + selRole);
 		
 		return ResponseEntity.ok(user.getAuthorities());
 	}
@@ -271,6 +284,7 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Remove Authority from User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@DeleteMapping(Constants.URI_API_USR_ROLE)
 	public ResponseEntity<?> removeAuthority(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
@@ -292,6 +306,7 @@ public class UserController extends CommonController{
 		
 		// Delete Role
 		userService.removeRole(user, selRole);
+		auditService.record(AuditEventType.ADMIN_ROLE_REMOVE, AuditOutcome.SUCCESS, user.getUsername(), null, "role=" + selRole);
 		
 		return ResponseEntity.ok(user.getAuthorities());
 	}
@@ -310,6 +325,7 @@ public class UserController extends CommonController{
 			
 			// Check to see if the new password is the same as the old password
 			if (userService.passwordMatches(authUser, changePassword.getNewPassword())) {
+				auditService.record(AuditEventType.PASSWORD_CHANGE, AuditOutcome.FAILURE, authUser.getUsername(), null, "reason=SAME_AS_CURRENT");
 				throw new RestNotAcceptableException (Messages.USER_PASSWORD_SAME);
 			}
 			
@@ -317,6 +333,7 @@ public class UserController extends CommonController{
 			userService.changePassword(authUser, changePassword.getNewPassword());
 		} else {
 			// They did not provide the correct current password in the request
+			auditService.record(AuditEventType.PASSWORD_CHANGE, AuditOutcome.FAILURE, authUser.getUsername(), null, "reason=CURRENT_PASSWORD_MISMATCH");
 			throw new RestNotAcceptableException (Messages.USER_PASSWORD_NO_MATCH);
 		}
 		
@@ -343,12 +360,15 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Enable or Disable a User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_ENABLE)
 	public ResponseEntity<?> setUserEnabled(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
 	         								@RequestParam(required=true) boolean enabled) {
 
-		userService.enableUser(getUserById(id), enabled);
+		Users user = getUserById(id);
+		userService.enableUser(user, enabled);
+		auditService.record(AuditEventType.ADMIN_ENABLE_CHANGE, AuditOutcome.SUCCESS, user.getUsername(), null, "enabled=" + enabled);
 		return ResponseEntity.noContent().build();
 	}
 	
@@ -356,12 +376,15 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Lock or Unlock a User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_UNLOCK)
 	public ResponseEntity<?> setUserUnlocked(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
 	         								@RequestParam(required=true) boolean unlock) {
 
-		userService.unlockUser(getUserById(id), unlock);
+		Users user = getUserById(id);
+		userService.unlockUser(user, unlock);
+		auditService.record(AuditEventType.ADMIN_LOCK_CHANGE, AuditOutcome.SUCCESS, user.getUsername(), null, "unlocked=" + unlock);
 		return ResponseEntity.noContent().build();
 	}
 	
@@ -369,12 +392,15 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Expire or Unexpire a User
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_UNEXPIRE)
 	public ResponseEntity<?> setUserUnexpired(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
 	         								 @RequestParam(required=true) boolean unexpire) {
 
-		userService.unexpireUser(getUserById(id), unexpire);
+		Users user = getUserById(id);
+		userService.unexpireUser(user, unexpire);
+		auditService.record(AuditEventType.ADMIN_EXPIRY_CHANGE, AuditOutcome.SUCCESS, user.getUsername(), null, "accountNonExpired=" + unexpire);
 		return ResponseEntity.noContent().build();
 	}
 	
@@ -382,12 +408,15 @@ public class UserController extends CommonController{
 	 * ADMIN Role
 	 * Expire or Unexpire Password
 	 */
+	@Transactional
 	@PreAuthorize(Constants.HAS_ROLE_ADMIN)
 	@PutMapping(Constants.URI_API_USR_PASS_UNEXPIRE)
 	public ResponseEntity<?> setPasswordUnexpired(@PathVariable(Constants.PATH_VARIABLE_ID) Long id,
 	         								      @RequestParam(required=true) boolean unexpire) {
 
-		userService.unexpirePassword(getUserById(id), unexpire);
+		Users user = getUserById(id);
+		userService.unexpirePassword(user, unexpire);
+		auditService.record(AuditEventType.ADMIN_EXPIRY_CHANGE, AuditOutcome.SUCCESS, user.getUsername(), null, "credentialsNonExpired=" + unexpire);
 		return ResponseEntity.noContent().build();
 	}
 	
