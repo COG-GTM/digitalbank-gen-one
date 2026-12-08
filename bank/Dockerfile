@@ -7,5 +7,6 @@ COPY /target/classes/keystore/digisic.p12 /usr/local/tomcat/conf/digisic.p12
 COPY /target/classes/server.xml /usr/local/tomcat/conf/server.xml
 # server.xml and the app read DIGITALBANK_KEYSTORE_PASSWORD / DIGITALBANK_KEYSTORE from the environment (no default password)
 ENV DIGITALBANK_KEYSTORE=/usr/local/tomcat/conf/digisic.p12
-ENV CATALINA_OPTS="-Dorg.apache.tomcat.util.digester.PROPERTY_SOURCE=org.apache.tomcat.util.digester.EnvironmentPropertySource"
+# EXIT_ON_INIT_FAILURE: if the HTTPS connector cannot open the keystore, stop Tomcat instead of serving plain HTTP only
+ENV CATALINA_OPTS="-Dorg.apache.tomcat.util.digester.PROPERTY_SOURCE=org.apache.tomcat.util.digester.EnvironmentPropertySource -Dorg.apache.catalina.startup.EXIT_ON_INIT_FAILURE=true"
 HEALTHCHECK CMD curl -fail http://localhost:8080/bank/api/v1/health || exit 1
