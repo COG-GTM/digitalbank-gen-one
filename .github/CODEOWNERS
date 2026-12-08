@@ -7,37 +7,24 @@
 
 # Security-sensitive code: authentication, authorisation, tokens, TLS material.
 # Owned by Security ONLY, so a Platform approval cannot satisfy code-owner review here.
-# All bank Java code: config/security (authentication, JWT), controllers (endpoint authorisation),
-# service/repository/model (which customer's accounts, transactions and linked-bank credentials a
-# request reaches), util (role constants), the application entry point and the rest. One directory
-# rule instead of a file-by-file list that new or renamed files would silently fall out of.
-/bank/src/main/java/                             @COG-GTM/kestrel-security
-/bank/src/main/resources/keystore/               @COG-GTM/kestrel-security
-/bank/src/main/resources/application.properties  @COG-GTM/kestrel-security
-# Container TLS connector and the image build that installs it.
-/bank/src/main/resources/server.xml              @COG-GTM/kestrel-security
-# Tomcat context: selects the deployed Spring configuration (spring.config.location).
-/bank/src/main/webapp/META-INF/                  @COG-GTM/kestrel-security
-# All server-rendered pages (login/signup/password, external-bank linking forms, shared fragments)
-# and the browser scripts they load.
-/bank/src/main/resources/templates/              @COG-GTM/kestrel-security
-/bank/src/main/resources/static/js/              @COG-GTM/kestrel-security
-/bank/Dockerfile                                 @COG-GTM/kestrel-security
-# Deployment manifests: set runtime hosts/credentials wiring (e.g. the credit-service host).
+# The whole bank module: everything packaged into the deployed WAR (all Java code, resources,
+# templates, static JS/CSS/HTML, webapp/ META-INF and WEB-INF incl. web.xml and bundled libraries),
+# its Dockerfile, POM, Maven wrapper (mvnw) and settings, and all tests and test resources (so the
+# CI gate cannot be emptied by excluding or editing tests). One directory rule, so new or renamed
+# files cannot fall out of Security review.
+/bank/                                           @COG-GTM/kestrel-security
+# Deployment manifests and the JMS broker image: runtime hosts/credentials wiring (e.g. the
+# credit-service host) and the broker that bank and credit exchange credit applications through.
 /deploy/                                         @COG-GTM/kestrel-security
+/broker/                                         @COG-GTM/kestrel-security
 # Digital Credit service (card data API): the whole module - its authentication, role model,
 # API role checks, credentials, TLS material, POM and Dockerfile.
 /credit/                                         @COG-GTM/kestrel-security
 
 # Build, dependencies and change-management controls
-# POMs (Surefire test selection) and the security smoke tests: Security only, so the CI gate
-# cannot be emptied by excluding or editing the tests with Platform approval alone.
+# Root POM and Maven settings (.mvn/maven.config, jvm.config, extensions) can change test behaviour.
 /pom.xml                            @COG-GTM/kestrel-security
-/bank/pom.xml                       @COG-GTM/kestrel-security
-# Maven project settings (.mvn/maven.config, jvm.config, extensions) can change test behaviour.
 /.mvn/                              @COG-GTM/kestrel-security
-/bank/.mvn/                         @COG-GTM/kestrel-security
-/bank/src/test/                     @COG-GTM/kestrel-security
 /.github/                           @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
 # CI gate definition and this ownership file: Security only, so a PR cannot weaken its own gate
 # without Security approval.
