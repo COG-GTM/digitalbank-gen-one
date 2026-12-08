@@ -41,7 +41,7 @@ public class Constants {
 	public static final String URI_H2_CONSOLE		= "/h2-console/**";
 	public static final String URI_SWAGGER_UI		= "/swagger-ui.html";
 	public static final String URI_SWAGGER_RES		= "/swagger-ui/**";
-	public static final String URI_OPENAPI_DOCS		= "/v3/api-docs/**";
+	public static final String URI_OPENAPI_DOCS		= "/v3/api-docs*/**";
 	public static final String URI_MANAGER_RES		= "/manager/**";
 
 	

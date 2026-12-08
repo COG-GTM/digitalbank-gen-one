@@ -109,6 +109,14 @@ class UpgradedApplicationFlowsTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.paths['/api/v1/auth']").exists());
 		mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
+		mvc.perform(get("/v3/api-docs.yaml/api")).andExpect(status().isOk());
+	}
+
+	@Test
+	void openApiServerUrlIsNotTakenFromRequestHost() throws Exception {
+		mvc.perform(get("/v3/api-docs/api").header("Host", "attacker.example"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.servers[0].url").value("/bank"));
 	}
 
 	@Test
