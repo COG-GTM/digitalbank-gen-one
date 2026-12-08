@@ -126,6 +126,7 @@ public class MultiHttpSecurityConfig {
 				.cors().disable()
 				.authorizeRequests()
 					.antMatchers(PUBLIC).permitAll()
+					.antMatchers(Constants.URI_LOGIN).permitAll()
 					.anyRequest().hasRole(Patterns.ROLE_USER)
 					.and()
 				.formLogin()
