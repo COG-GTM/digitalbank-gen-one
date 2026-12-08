@@ -1,0 +1,18 @@
+# Kestrel Bank code owners (RACM-08, KB-CM-01).
+# Placeholder teams: repo admins must create these teams in the GitHub org
+# and enable "Require review from Code Owners" on master (see docs/CHANGE_MANAGEMENT.md).
+
+# Default owner for everything
+*                                   @COG-GTM/kestrel-platform
+
+# Security-sensitive code: authentication, authorisation, tokens, TLS material
+/bank/src/main/java/io/digisic/bank/config/      @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+/bank/src/main/java/io/digisic/bank/security/    @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+/bank/src/main/resources/keystore/               @COG-GTM/kestrel-security
+/bank/src/main/resources/application.properties  @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+
+# Build, dependencies and change-management controls
+/pom.xml                            @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+/bank/pom.xml                       @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+/.github/                           @COG-GTM/kestrel-platform @COG-GTM/kestrel-security
+/docs/CHANGE_MANAGEMENT.md          @COG-GTM/kestrel-platform @COG-GTM/kestrel-security

@@ -1,0 +1,48 @@
+# Kestrel Bank - change-management build/test gate (RACM-08, KB-CM-02).
+# Required status check for master: "CI / build-and-test".
+name: CI
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: bank
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            bank/pom.xml
+
+      - name: Build and run unit tests
+        run: mvn -B -ntp package -DbuildNumber=${{ github.run_number }}
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: bank/target/surefire-reports/
+          if-no-files-found: error

@@ -1,0 +1,96 @@
+# Kestrel Bank — Change Management Controls
+
+Repository: online banking application (`bank/`, Spring Boot "Digital Bank").
+Owner: Kestrel Platform Engineering, with Kestrel Security Engineering for security-sensitive paths.
+Audit reference: Group Internal Audit — Technology, Risk & Control Matrix **RACM-08**
+(KB-CM-01 change authorisation & segregation of duties; KB-CM-02 automated build/test gating).
+
+| Framework | Requirement |
+|---|---|
+| SOX ITGC | Change Management: authorised, tested and approved changes only |
+| NIST 800-53 | CM-3 (configuration change control), CM-5 (access restrictions for change), SA-11 (developer testing), SA-15 (development process) |
+| PCI DSS v4.0 | 6.2.3 (code review before release), 6.5.1–6.5.6 (change control) |
+
+## 1. Controls implemented in this repository
+
+| Control | Implementation | Evidence |
+|---|---|---|
+| Automated build/test gate | `.github/workflows/ci.yml` (`CI / build-and-test`): runs on every pull request and push, JDK 11, `mvn package` in `bank/` (compile + unit tests + WAR). No `continue-on-error`; a failing test fails the job. Surefire reports uploaded as the `surefire-reports` artifact. | Actions run + artifact per commit |
+| Runnable build | Unresolvable CodeSV dependency (`codesv-dist-jar:2.0.8`, dead Bintray repo) removed from `bank/pom.xml`; the CodeSV-dependent `**/junit/search/**` tests are excluded from compile and Surefire. | `mvn package` succeeds from a clean checkout |
+| Baseline test suite | `bank/src/test/java/io/digisic/bank/test/unit/`: application context loads, anonymous → login redirect, seeded login works, bad password rejected, API denies anonymous and invalid tokens, API token flow works. | Surefire report |
+| Code ownership | `.github/CODEOWNERS`: `@COG-GTM/kestrel-platform` owns everything; `@COG-GTM/kestrel-security` co-owns security config, JWT code, keystore, `application.properties`, POMs and `.github/`. | CODEOWNERS review requests on PRs |
+| Change record | `.github/pull_request_template.md`: ticket link, change-risk rating, test evidence, rollback plan, security and segregation-of-duties checklist. | PR description |
+| Dependency hygiene | `.github/dependabot.yml`: weekly Maven (`/bank`, `/`) and GitHub Actions updates. | Dependabot PRs |
+
+> The `kestrel-platform` and `kestrel-security` teams are placeholders. Repo admins must create
+> them (or replace them with the real owning teams) with **write** access, or CODEOWNERS
+> entries are ignored.
+
+## 2. Required branch protection (governance action for repo admins)
+
+Branch protection cannot be set from a pull request. A repository admin must configure the
+following on `master` (Settings → Branches → Branch protection rule, or an equivalent ruleset)
+and record the change in the change log. Until this is done, KB-CM-01 remains **open**.
+
+| Setting | Required value |
+|---|---|
+| Require a pull request before merging | On |
+| Required approving reviews | **≥ 1** (2 for High-risk changes by team policy) |
+| Dismiss stale approvals when new commits are pushed | On |
+| Require review from Code Owners | On |
+| Require approval of the most recent reviewable push | On (author cannot self-approve their last push) |
+| Require status checks to pass before merging | On — required check: **`CI / build-and-test`** |
+| Require branches to be up to date before merging | On |
+| Require conversation resolution before merging | On |
+| Require signed commits | On (GPG, SSH or S/MIME; verified identity matching a Kestrel account) |
+| Require linear history | On |
+| Do not allow bypassing the above settings | On (applies to administrators) |
+| Allow force pushes / Allow deletions | Off |
+
+Equivalent CLI (admin token required):
+
+```bash
+gh api -X PUT repos/<owner>/<repo>/branches/master/protection --input - <<'JSON'
+{
+  "required_status_checks": { "strict": true, "contexts": ["CI / build-and-test"] },
+  "enforce_admins": true,
+  "required_pull_request_reviews": {
+    "required_approving_review_count": 1,
+    "require_code_owner_reviews": true,
+    "dismiss_stale_reviews": true,
+    "require_last_push_approval": true
+  },
+  "restrictions": null,
+  "required_linear_history": true,
+  "allow_force_pushes": false,
+  "allow_deletions": false,
+  "required_conversation_resolution": true
+}
+JSON
+gh api -X POST repos/<owner>/<repo>/branches/master/protection/required_signatures
+```
+
+## 3. Commit identity
+
+- Commits must be authored with a named Kestrel identity (no blank authors, no host-based
+  identities such as `user@192.168.x.x`), and signed (`git config commit.gpgsign true`).
+- Historic unsigned/generic-identity commits on `master` cannot be rewritten without
+  destroying audit history; they are accepted as a documented legacy exception, and the
+  signed-commit rule applies from the date branch protection is enabled.
+
+## 4. Change workflow
+
+1. Raise a ticket (risk-rated) and branch from `master`.
+2. Open a pull request using the template; complete every section.
+3. `CI / build-and-test` must pass on the final commit.
+4. At least one independent reviewer approves; code owners approve owned paths.
+5. Merge via the pull request (squash or rebase; no direct pushes to `master`).
+6. Rollback: `git revert <merge-commit>` through the same PR process.
+
+## 5. Running the gate locally
+
+```bash
+cd bank
+JAVA_HOME=/path/to/jdk-11 mvn -B package
+# reports: bank/target/surefire-reports/
+```
