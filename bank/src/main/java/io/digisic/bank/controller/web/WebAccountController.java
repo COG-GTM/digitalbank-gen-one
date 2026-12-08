@@ -63,6 +63,17 @@ public class WebAccountController extends WebCommonController {
 		}
 	}
 	
+	/*
+	 * Money-movement forms always submit a new transaction; resolving one by request id
+	 * would echo another customer's stored transaction back into the form.
+	 */
+	@InitBinder(MODEL_ATT_ACCT_TRANS)
+	public void initTransactionBinder(WebDataBinder binder) {
+		if (binder.getTarget() instanceof AccountTransaction && ((AccountTransaction) binder.getTarget()).getId() != null) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, MSG_ACCT_ACCESS_DENIED);
+		}
+	}
+	
 	@GetMapping(Constants.URI_CHK_ADD)
 	public String checkingAdd(Principal principal, Model model) {
 		

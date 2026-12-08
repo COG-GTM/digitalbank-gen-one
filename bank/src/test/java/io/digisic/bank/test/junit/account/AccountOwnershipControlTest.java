@@ -361,4 +361,15 @@ public class AccountOwnershipControlTest {
 		assertEquals(nsmith.getId(), after.getOwner().getId());
 		assertEquals(nsmithChecking.getName(), after.getName());
 	}
+
+	@Test
+	public void moneyMovementFormsCannotLoadAnotherCustomersTransaction() throws Exception {
+		Long storedTransactionId = accountService.getLatestAccountTransaction(nsmithChecking).getId();
+
+		for (String uri : new String[] {"/account/deposit", "/account/withdraw", "/account/xfer-between"}) {
+			mvc.perform(post(uri).with(user(jsmith.getUsername()).roles("USER"))
+						.param("transaction", storedTransactionId.toString()))
+					.andExpect(status().isForbidden());
+		}
+	}
 }
