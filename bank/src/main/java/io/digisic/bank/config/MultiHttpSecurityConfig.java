@@ -17,6 +17,7 @@ import org.springframework.security.config.annotation.web.configuration.WebSecur
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import io.digisic.bank.audit.AuditSecurityEventListener;
 import io.digisic.bank.security.JwtTokenFilterConfigurer;
@@ -84,7 +85,7 @@ public class MultiHttpSecurityConfig {
         protected void configure(HttpSecurity http) throws Exception {
         	
         	http.csrf().disable()
-        		.exceptionHandling().accessDeniedPage(Constants.URI_API_AUTH)
+        		.exceptionHandling().accessDeniedHandler(new AccessDeniedHandlerImpl())
         		.and()
         		.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         		.and()
