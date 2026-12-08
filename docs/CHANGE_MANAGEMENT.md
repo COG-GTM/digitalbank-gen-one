@@ -23,8 +23,8 @@ Audit reference: Group Internal Audit — Technology, Risk & Control Matrix **RA
 | Dependency hygiene | `.github/dependabot.yml`: weekly Maven (`/bank`, the module the CI gate builds) and GitHub Actions updates. | Dependabot PRs |
 
 > The `kestrel-platform` and `kestrel-security` teams are placeholders. Repo admins must create
-> them (or replace them with the real owning teams) with **write** access, or CODEOWNERS
-> entries are ignored.
+> them (or replace them with the real owning teams) as **visible** (not secret) teams with
+> **write** access, or GitHub ignores the CODEOWNERS entries and cannot require their approval.
 
 ## 2. Required branch protection (governance action for repo admins)
 

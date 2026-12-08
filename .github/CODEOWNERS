@@ -1,5 +1,5 @@
 # Kestrel Bank code owners (RACM-08, KB-CM-01).
-# Placeholder teams: repo admins must create these teams in the GitHub org
+# Placeholder teams: repo admins must create these as visible (not secret) teams with write access
 # and enable "Require review from Code Owners" on master (see docs/CHANGE_MANAGEMENT.md).
 
 # Default owner for everything
