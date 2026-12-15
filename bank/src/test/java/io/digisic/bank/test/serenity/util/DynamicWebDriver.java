@@ -82,7 +82,7 @@ public class DynamicWebDriver implements DriverSource {
 			
 		case "OPERA":
 			
-			WebDriverManager.getInstance(DriverManagerType.OPERA).setup();
+			WebDriverManager.getInstance(DriverManagerType.OPERA).exportParameter("webdriver.opera.driver").setup();
 			
 			// Handle SSL
 			OperaOptions operaOptions = new OperaOptions();
