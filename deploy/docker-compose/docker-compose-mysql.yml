@@ -133,7 +133,7 @@ services:
       
       # Open Banking API Service
       IO_DIGISIC_BANK_OBP_ENABLED: 'true'
-      IO_DIGISIC_BANK_OBP_CONSUMER_KEY: vwfpvwfr1kngt0up2jelebzmvxrhst4vhxvw1jm3
+      IO_DIGISIC_BANK_OBP_CONSUMER_KEY: ${OBP_CONSUMER_KEY:-}
       IO_DIGISIC_BANK_OBP_VERSION: v4.0.0
       IO_DIGISIC_BANK_OBP_PROTOCOL: https
       IO_DIGISIC_BANK_OBP_HOST:

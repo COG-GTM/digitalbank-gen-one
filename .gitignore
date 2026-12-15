@@ -47,3 +47,6 @@ local.properties
 .settings/
 .loadpath
 .temp-DigitalBankApplication*.txt
+
+# Local Docker Compose environment (holds OBP_CONSUMER_KEY)
+deploy/docker-compose/.env
