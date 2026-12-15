@@ -45,6 +45,7 @@ Digital Bank can be deployed as a single standalone application service or be de
 * [Docker Compose Deployment](docker-compose)
   * Deploy Digital Bank as a full stack to enable all services.
   * Use 'docker-compose -f [DOCKER_COMPOSE_FILE_NAME]'.
+  * Set `OBP_CONSUMER_KEY` to your Open Bank Project consumer key (environment or `deploy/docker-compose/.env`, see [.env.example](deploy/docker-compose/.env.example)); it is empty by default.
     * [H2 In-Memory Database Deployment](docker-compose/docker-compose-h2.yml)
     * [MS SQL Server Database Deployment](docker-compose/docker-compose-mssql.yml)
     * [MySQL Database Deployment](docker-compose/docker-compose-mysql.yml)
