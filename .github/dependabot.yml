@@ -16,6 +16,7 @@ updates:
       - "/bank"
       - "/broker"
       - "/credit"
+      - "/deploy/k8s/ingress"
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
