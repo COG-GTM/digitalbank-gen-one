@@ -13,7 +13,7 @@ import org.openqa.selenium.opera.OperaDriver;
 import org.openqa.selenium.opera.OperaOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
-import io.github.bonigarcia.wdm.DriverManagerType;
+import io.github.bonigarcia.wdm.config.DriverManagerType;
 import io.github.bonigarcia.wdm.WebDriverManager;
 import net.thucydides.core.util.EnvironmentVariables;
 import net.thucydides.core.util.SystemEnvironmentVariables;
@@ -82,7 +82,7 @@ public class DynamicWebDriver implements DriverSource {
 			
 		case "OPERA":
 			
-			WebDriverManager.getInstance(DriverManagerType.OPERA).setup();
+			WebDriverManager.getInstance(DriverManagerType.OPERA).exportParameter("webdriver.opera.driver").setup();
 			
 			// Handle SSL
 			OperaOptions operaOptions = new OperaOptions();
@@ -94,7 +94,7 @@ public class DynamicWebDriver implements DriverSource {
 			
 		case "PHANTOMJS":
 			// Did not find SSL Options for this driver
-			WebDriverManager.getInstance(DriverManagerType.PHANTOMJS).setup();
+			// WebDriverManager no longer manages PhantomJS; set phantomjs.binary.path or put phantomjs on PATH
 			driver = new PhantomJSDriver();
 			break;
 		default:
